@@ -5,6 +5,7 @@ export interface MenuAction {
   action: string;
   payload?: string | number;
   disabled?: boolean;
+  disabledReason?: string;
   danger?: boolean;
 }
 
@@ -18,6 +19,7 @@ export interface MenuEntry {
   title: string;
   detail: string;
   disabled?: boolean;
+  selected?: boolean;
 }
 
 export interface MenuDocument {

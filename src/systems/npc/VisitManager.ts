@@ -68,17 +68,25 @@ export function transitionVisit(visit: Visit, state: VisitState): void {
   visit.state = state;
 }
 
-export function canCompleteVisit(visit: Visit): boolean {
+export function getVisitCompletionBlocker(visit: Visit): string | null {
   if (visit.state === 'refused') {
-    return visit.progress.decisionMade && !visit.progress.serviceAuthorized;
+    return visit.progress.decisionMade && !visit.progress.serviceAuthorized
+      ? null
+      : 'Сначала примите решение по документам.';
   }
 
-  if (!visit.progress.requestReceived || !visit.progress.conversationCompleted) return false;
-  if (!visit.progress.inspectionCompleted || !visit.progress.decisionMade) return false;
-  if (!visit.progress.serviceAuthorized) return false;
-  if (!visit.progress.fuelingCompleted) return false;
-  if (!visit.progress.purchaseCompleted) return false;
-  return visit.progress.paymentCompleted;
+  if (!visit.progress.requestReceived) return 'Получите заказ клиента.';
+  if (!visit.progress.inspectionCompleted) return 'Проверьте документы клиента.';
+  if (!visit.progress.decisionMade) return 'Примите решение по документам.';
+  if (!visit.progress.serviceAuthorized) return 'Обслуживание не разрешено.';
+  if (!visit.progress.fuelingCompleted) return 'Завершите заправку.';
+  if (!visit.progress.purchaseCompleted) return 'Продайте заказанный товар.';
+  if (!visit.progress.paymentCompleted) return 'Завершите оплату.';
+  return null;
+}
+
+export function canCompleteVisit(visit: Visit): boolean {
+  return getVisitCompletionBlocker(visit) === null;
 }
 
 export class VisitManager {

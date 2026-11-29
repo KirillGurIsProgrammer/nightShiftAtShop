@@ -363,8 +363,38 @@ canvas {
 .database-card span { color: #93a99d; }
 .document-stack { grid-template-columns: repeat(3, 1fr); }
 .document-card { min-height: 72px; display: flex; flex-direction: column; gap: 3px; padding: 5px; border: 1px solid #8d9888; background: #d1d0b6; color: #252923; font-size: clamp(5px, 0.55vw, 7px); }
+.inspection-layout { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-content: start; gap: 14px; }
+.inspection-layout > p { grid-column: 1 / -1; margin: 0; }
+.inspection-layout .menu-cards { grid-column: 1; display: grid; align-content: start; gap: 10px; }
+.inspection-layout .document-stack { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.inspection-layout .computer-actions { grid-column: 1 / -1; }
+.inspection-layout .document-card { min-height: 110px; }
+.cash-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-content: start; gap: 12px; }
+.cash-layout > p,
+.cash-layout .menu-cards,
+.cash-layout .legacy-grid,
+.cash-layout .computer-actions,
+.cash-item-grid { grid-column: 1 / -1; }
+.cash-layout .menu-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cash-layout .database-card { align-content: start; gap: 8px; padding: 14px; }
+.cash-layout .database-card strong { color: #d7e3d8; }
+.cash-layout .database-card span { font-size: 15px; line-height: 1.4; }
+.cash-item-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cash-item-grid button { min-height: 58px; text-align: left; }
+.cash-item-grid button.selected { border-color: #bed6a7; background: #29483e; box-shadow: inset 0 0 0 1px #bed6a7; }
+.cash-layout .computer-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 0 6px;
+  background: linear-gradient(transparent, rgba(7, 18, 16, 0.98) 14px);
+}
+.cash-layout .computer-actions button { min-height: 52px; }
 .computer-actions { grid-template-columns: repeat(3, 1fr); margin-top: 7px; }
 .computer-actions button { min-height: 26px; }
+.computer-content button:disabled { cursor: not-allowed; opacity: 0.45; }
 .dialogue-choices,
 .pump-grid,
 .shop-grid { grid-template-columns: repeat(2, 1fr); margin-top: 6px; }
@@ -509,6 +539,7 @@ canvas {
 .computer-shell.focused .computer-content button { min-height: 46px; padding: 10px 14px; }
 .computer-shell.focused .database-card { gap: 10px; padding: 16px; }
 .computer-shell.focused .document-card { min-height: 210px; padding: 16px; font-size: 16px; line-height: 1.4; }
+.computer-shell.focused .inspection-layout .document-card { min-height: 145px; }
 .computer-shell.focused .cash-balance strong { font-size: 34px; }
 
 [data-focus="bulletin-board"] .noticeboard-overlay {
@@ -743,6 +774,15 @@ canvas {
   [data-focus="bulletin-board"] .noticeboard-overlay { grid-template-columns:1fr; }
   [data-focus="bulletin-board"] .noticeboard-overlay article { min-height:150px; }
   .visitor-dialogue { left:8%; right:8%; }
+  .computer-shell.focused .inspection-layout { grid-template-columns: minmax(0, 1fr); }
+  .computer-shell.focused .inspection-layout .menu-cards,
+  .computer-shell.focused .inspection-layout .document-stack,
+  .computer-shell.focused .inspection-layout .computer-actions { grid-column: 1; }
+  .computer-shell.focused .inspection-layout .document-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .computer-shell.focused .cash-layout { grid-template-columns: minmax(0, 1fr); }
+  .computer-shell.focused .cash-layout .menu-cards { grid-template-columns: minmax(0, 1fr); }
+  .computer-shell.focused .cash-item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .computer-shell.focused .cash-layout .computer-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width:1366px) {
   .computer-shell.focused,

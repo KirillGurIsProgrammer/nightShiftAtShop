@@ -5,7 +5,7 @@ import { AssetManager } from './rendering/AssetManager';
 import { EventBus } from './core/EventBus';
 import { GameLoop } from './core/GameLoop';
 import { GameState } from './core/GameState';
-import { Game } from './core/GameRuntime';
+import { Game } from './core/Game';
 import { GasStationScene } from './scenes/GasStationScene';
 import { detectBrowserCapabilities } from './platform/BrowserAdapter';
 import { FocusController } from './core/FocusController';
@@ -164,6 +164,15 @@ async function launchGame(continueSave: boolean): Promise<void> {
       window.setTimeout(() => { ui.tooltipVisible = false; }, 2200);
     });
 
+    let autoSaveElapsed = 0;
+    let visitorArrivalElapsed = 0;
+    let visitorArrivalPending = true;
+    events.on<{ nextVisitor: boolean }>('visitor.departed', ({ nextVisitor }) => {
+      scene.setVisitorVisible(false);
+      visitorArrivalElapsed = 0;
+      visitorArrivalPending = nextVisitor;
+    });
+
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         game.closeComputer();
@@ -171,16 +180,16 @@ async function launchGame(continueSave: boolean): Promise<void> {
       }
     });
 
-    let autoSaveElapsed = 0;
-    let visitorArrivalElapsed = 0;
     const loop = new GameLoop((deltaSeconds) => {
       state.advanceTime(deltaSeconds);
       scene.update(deltaSeconds);
       game.update(deltaSeconds);
-      visitorArrivalElapsed += deltaSeconds;
-      if (visitorArrivalElapsed >= 8) {
-        scene.setVisitorVisible(true);
-        visitorArrivalElapsed = 8;
+      if (visitorArrivalPending) {
+        visitorArrivalElapsed += deltaSeconds;
+        if (visitorArrivalElapsed >= 8) {
+          scene.setVisitorVisible(true);
+          visitorArrivalPending = false;
+        }
       }
       const hours = Math.floor(state.shift.shiftMinutes / 60) % 24;
       const minutes = Math.floor(state.shift.shiftMinutes % 60);

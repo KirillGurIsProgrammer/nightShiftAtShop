@@ -45,6 +45,12 @@ export class NightManager {
   getNight(): NightDefinition { return this.current; }
   getNightNumber(): number { return this.current.night; }
 
+  restoreNight(night: number): void {
+    this.current = this.createNight(night);
+    this.endRequested = false;
+    this.report = null;
+  }
+
   requestEnd(): boolean {
     this.endRequested = true;
     return true;
@@ -65,6 +71,9 @@ export class NightManager {
   getReport(): NightReport | null { return this.report; }
 
   shouldEndByTime(shiftMinutes: number): boolean {
-    return shiftMinutes >= this.current.endMinutes;
+    const endMinutes = this.current.endMinutes < this.current.startMinutes
+      ? this.current.endMinutes + 24 * 60
+      : this.current.endMinutes;
+    return shiftMinutes >= endMinutes;
   }
 }

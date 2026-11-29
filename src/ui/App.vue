@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
 import type { GameUIState } from './MenuState';
 
 const props = defineProps<{ ui: GameUIState }>();
+const computerContent = ref<HTMLElement | null>(null);
 
-const notices = props.ui.notices;
+watch(() => props.ui.menu, async () => {
+  await nextTick();
+  if (computerContent.value) computerContent.value.scrollTop = 0;
+});
 
 function setSetting(key: 'musicVolume' | 'sfxVolume' | 'ambientVolume', event: Event): void {
   const target = event.target as HTMLInputElement;
@@ -111,7 +116,7 @@ function setFullscreen(event: Event): void {
               <button title="Свернуть" @click="ui.onAction('close-computer')">×</button>
             </nav>
           </header>
-          <main class="computer-content">
+          <main ref="computerContent" class="computer-content" :class="{ 'inspection-layout': ui.menu.page === 'documents', 'cash-layout': ui.menu.page === 'cash' }">
             <p v-if="ui.menu.message">{{ ui.menu.message }}</p>
 
             <div v-if="ui.menu.cards?.length" class="menu-cards">
@@ -138,11 +143,13 @@ function setFullscreen(event: Event): void {
               </article>
             </div>
 
-            <div v-if="ui.menu.entries?.length" :class="ui.menu.page === 'shop' ? 'shop-grid' : 'pump-grid'">
+            <div v-if="ui.menu.entries?.length" :class="ui.menu.page === 'cash' ? 'cash-item-grid' : ui.menu.page === 'shop' ? 'shop-grid' : 'pump-grid'">
               <button
                 v-for="entry in ui.menu.entries"
                 :key="entry.id"
+                :class="{ selected: entry.selected }"
                 :disabled="entry.disabled"
+                :aria-pressed="ui.menu.page === 'cash' ? Boolean(entry.selected) : undefined"
                 @click="ui.onAction(ui.menu?.entryAction ?? '', entry.id)"
               >
                 <strong>{{ entry.title }}</strong><span>{{ entry.detail }}</span>
@@ -152,9 +159,10 @@ function setFullscreen(event: Event): void {
             <div v-if="ui.menu.actions?.length" class="computer-actions">
               <button
                 v-for="action in ui.menu.actions"
-                :key="action.action"
+                :key="`${action.action}-${action.payload ?? action.label}`"
                 :class="{ danger: action.danger }"
                 :disabled="action.disabled"
+                :title="action.disabled ? action.disabledReason ?? 'Сначала выполните необходимые действия' : undefined"
                 @click="ui.onAction(action.action, action.payload)"
               >{{ action.label }}</button>
             </div>
@@ -168,7 +176,7 @@ function setFullscreen(event: Event): void {
           <strong>ОБЪЯВЛЕНИЯ ДЛЯ НОЧНОГО ОПЕРАТОРА</strong>
           <button @click="ui.onAction('return-to-visitor')">Вернуться к посетителю</button>
         </header>
-        <article v-for="notice in notices" :key="notice.title">
+        <article v-for="notice in ui.notices" :key="notice.title">
           <b>{{ notice.title }}</b><p>{{ notice.text }}</p>
         </article>
       </section>
