@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 
 function createWindow() {
@@ -25,6 +25,9 @@ function createWindow() {
 }
 
 app.whenReady().then(createWindow);
+
+ipcMain.on('night-shift:exit', () => app.quit());
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });

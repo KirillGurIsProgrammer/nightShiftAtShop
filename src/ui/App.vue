@@ -1,19 +1,64 @@
 <script setup lang="ts">
 import type { GameUIState } from './MenuState';
 
-defineProps<{ ui: GameUIState }>();
+const props = defineProps<{ ui: GameUIState }>();
 
-const notices = [
-  { title: 'ИНСТРУКЦИЯ №1', text: 'Сверяйте регистрационный номер с документами и данными базы.' },
-  { title: 'ИНСТРУКЦИЯ №2', text: 'Несовпадающие данные требуют дополнительного опроса.' },
-  { title: 'ПРЕДУПРЕЖДЕНИЕ', text: 'Не передавайте информацию о посетителях по личным каналам связи.' },
-  { title: 'НОВОЕ УКАЗАНИЕ', text: 'Повторный визит добавляется в историю и учитывается при решении.' },
-];
+const notices = props.ui.notices;
+
+function setSetting(key: 'musicVolume' | 'sfxVolume' | 'ambientVolume', event: Event): void {
+  const target = event.target as HTMLInputElement;
+  props.ui.onSettingsChange(key, Number(target.value));
+}
+
+function setFullscreen(event: Event): void {
+  const target = event.target as HTMLInputElement;
+  props.ui.onSettingsChange('fullscreen', target.checked);
+}
 </script>
 
 <template>
   <main id="app" aria-label="NIGHT SHIFT game">
-    <div id="game-root">
+    <section v-if="ui.mainMenu.open" class="main-menu" aria-label="Главное меню">
+      <div class="menu-atmosphere" aria-hidden="true">
+        <div class="menu-rain"></div>
+        <div class="menu-station"><span class="station-sign">24&nbsp;&nbsp; НОЧНАЯ ЗАПРАВКА</span><i></i><b></b></div>
+      </div>
+
+      <div class="menu-content">
+        <header class="menu-brand">
+          <p>СЕСТРИНСКИЙ ТРАКТ · СТАНЦИЯ 04</p>
+          <h1>NIGHT SHIFT</h1>
+          <span>ВИДЕОИГРА</span>
+        </header>
+
+        <nav v-if="ui.mainMenu.panel === 'main'" class="menu-navigation" aria-label="Меню игры">
+          <button class="menu-primary" @click="ui.onAction('start-infinite')"><span>БЕСКОНЕЧНЫЙ РЕЖИМ</span><small>НАЧАТЬ СМЕНУ</small></button>
+          <button v-if="ui.mainMenu.hasSave" @click="ui.onAction('continue-save')">ПРОДОЛЖИТЬ · НОЧЬ {{ ui.mainMenu.saveNight }}</button>
+          <button @click="ui.onAction('open-settings')">НАСТРОЙКИ</button>
+          <button class="menu-exit" @click="ui.onAction('exit-game')">ВЫХОД</button>
+        </nav>
+
+        <section v-else-if="ui.mainMenu.panel === 'save-confirm'" class="menu-panel save-confirm">
+          <h2>СОХРАНЕНИЕ НАЙДЕНО</h2>
+          <p>Сохранённая смена остановилась на ночи {{ ui.mainMenu.saveNight }}.</p>
+          <button class="menu-primary" @click="ui.onAction('continue-save')">ПРОДОЛЖИТЬ</button>
+          <button @click="ui.onAction('new-game-confirm')">НАЧАТЬ НОВУЮ ИГРУ</button>
+          <button class="menu-back" @click="ui.onAction('menu-back')">НАЗАД</button>
+        </section>
+
+        <section v-else class="menu-panel settings-panel">
+          <h2>НАСТРОЙКИ</h2>
+          <label>Музыка <output>{{ ui.settings.musicVolume }}%</output><input type="range" min="0" max="100" :value="ui.settings.musicVolume" @input="setSetting('musicVolume', $event)"></label>
+          <label>Эффекты <output>{{ ui.settings.sfxVolume }}%</output><input type="range" min="0" max="100" :value="ui.settings.sfxVolume" @input="setSetting('sfxVolume', $event)"></label>
+          <label>Окружение <output>{{ ui.settings.ambientVolume }}%</output><input type="range" min="0" max="100" :value="ui.settings.ambientVolume" @input="setSetting('ambientVolume', $event)"></label>
+          <label class="fullscreen-setting"><span>Полноэкранный режим</span><input type="checkbox" :checked="ui.settings.fullscreen" @change="setFullscreen"></label>
+          <button class="menu-back" @click="ui.onAction('menu-back')">НАЗАД</button>
+        </section>
+      </div>
+      <footer class="menu-footer"><span>СТАНЦИЯ 04</span><span>СИСТЕМНОЕ ВРЕМЯ {{ ui.hud.time }}</span></footer>
+    </section>
+
+    <div id="game-root" :class="{ 'menu-only': ui.screen === 'menu' }">
       <div id="canvas-host"></div>
       <div class="focus-backdrop"></div>
 
@@ -89,6 +134,7 @@ const notices = [
                 <span>{{ document.plate }}</span>
                 <span>{{ document.vehicleModel }}</span>
                 <span>До: {{ document.expiryDate }}</span>
+                <span v-for="detail in document.details ?? []" :key="detail">{{ detail }}</span>
               </article>
             </div>
 

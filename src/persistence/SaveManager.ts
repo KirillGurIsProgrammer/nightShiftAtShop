@@ -12,6 +12,11 @@ export interface SaveDocument {
   journal: string[];
   settings: Record<string, number | boolean | string>;
   savedAt: string;
+  activeRules?: unknown[];
+  nightQueue?: string[];
+  impostorIds?: string[];
+  nightReport?: unknown;
+  nightStats?: Record<string, number>;
 }
 
 export class SaveManager {
@@ -23,7 +28,10 @@ export class SaveManager {
     return typeof candidate.version === 'number' && typeof candidate.seed === 'number' && typeof candidate.night === 'number' && Array.isArray(candidate.npcStates) && Array.isArray(candidate.journal);
   }
 
-  migrateSave(save: SaveDocument): SaveDocument { return save.version === 1 ? save : { ...save, version: 1 }; }
+  migrateSave(save: SaveDocument): SaveDocument {
+    if (save.version >= 2) return save;
+    return { ...save, version: 2, activeRules: [], nightQueue: [], impostorIds: [], nightStats: {} };
+  }
 
   async createSave(save: SaveDocument): Promise<void> {
     const database = await this.open();

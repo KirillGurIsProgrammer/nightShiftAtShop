@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { NightManager } from '../../src/systems/night/NightManager';
+import { RuleManager } from '../../src/systems/night/RuleManager';
+
+describe('Night and Rule managers', () => {
+  it('creates progressively larger nights', () => {
+    const night = new NightManager();
+    expect(night.getNight().visitorTarget).toBe(3);
+    const next = night.startNextNight();
+    expect(next.night).toBe(2);
+    expect(next.visitorTarget).toBe(4);
+  });
+
+  it('adds night-specific active rules', () => {
+    const rules = new RuleManager().generate(3, 1701);
+    expect(rules.some((rule) => rule.category === 'documents')).toBe(true);
+    expect(rules.some((rule) => rule.category === 'registration')).toBe(true);
+  });
+});

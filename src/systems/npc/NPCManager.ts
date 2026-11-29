@@ -9,6 +9,10 @@ export class NPCManager {
     return this.records.find((npc) => npc.id === id);
   }
 
+  getRecords(): NPCRecord[] {
+    return this.records.map((npc) => ({ ...npc, vehicle: { ...npc.vehicle }, documents: { ...npc.documents } }));
+  }
+
   getState(id: string): NPCState {
     const existing = this.states.get(id);
     if (existing) return existing;
