@@ -12,9 +12,12 @@ import { FocusController } from './core/FocusController';
 import { SaveManager } from './persistence/SaveManager';
 import App from './ui/App.vue';
 import { createGameUIState } from './ui/MenuState';
+import { AudioManager } from './audio/AudioManager';
 
 const ui = reactive(createGameUIState());
+const audio = new AudioManager();
 createApp(App, { ui }).mount('#mount');
+
 
 const app = new Application();
 const events = new EventBus();
@@ -28,6 +31,10 @@ function loadSettings(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<typeof ui.settings>;
     ui.settings = { ...ui.settings, ...saved };
+    // Применяем сохраненные настройки к аудио при загрузке
+    audio.setVolume('musicVolume', ui.settings.musicVolume);
+    audio.setVolume('sfxVolume', ui.settings.sfxVolume);
+    audio.setVolume('ambientVolume', ui.settings.ambientVolume);
   } catch {
     // Используются настройки по умолчанию.
   }
@@ -57,6 +64,8 @@ async function prepareMenu(): Promise<void> {
       }
     } else {
       ui.settings[key] = Number(value);
+      // Применяем громкость к аудио-менеджеру
+      audio.setVolume(key, Number(value)); 
     }
     persistSettings();
   };
@@ -216,3 +225,6 @@ async function launchGame(continueSave: boolean): Promise<void> {
 }
 
 void prepareMenu();
+document.addEventListener('pointerdown', () => {
+  audio.startMenuMusic();
+}, { once: true });
