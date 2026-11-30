@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '../../src/core/EventBus';
-import { Game } from '../../src/core/GameRuntime';
+import { Game } from '../../src/core/Game';
 import { GameState } from '../../src/core/GameState';
 import { createGameUIState } from '../../src/ui/MenuState';
 
@@ -16,7 +16,7 @@ function completeCashStepsWithoutDialogue(ui: ReturnType<typeof createGameUIStat
   ui.onAction('cash-sell');
 }
 
-describe('GameRuntime visitor workflow', () => {
+describe('Game visitor workflow', () => {
   it('shows database details, visitor answers, and documents together', () => {
     const ui = createGameUIState();
     const game = new Game(new GameState(), new EventBus(), ui);

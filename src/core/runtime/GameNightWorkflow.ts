@@ -1,0 +1,113 @@
+import { GameComputerWorkflow } from './GameComputerWorkflow';
+import { type Visit } from '../../systems/npc/VisitManager';
+
+export abstract class GameNightWorkflow extends GameComputerWorkflow {
+
+  protected renderNightReport(): void {
+    const report = {
+      night: this.nightManager.getNightNumber(),
+      visitors: this.nightStats.visitors,
+      served: this.nightStats.served,
+      refused: this.nightStats.refused,
+      correctDecisions: this.nightStats.correct,
+      wrongDecisions: this.nightStats.wrong,
+      impostorsCaught: this.nightStats.caught,
+      impostorsMissed: this.nightStats.missed,
+      profit: this.nightStats.revenue - this.nightStats.expenses,
+    };
+    this.setTitle(`ОТЧЁТ ПО СМЕНЕ · НОЧЬ ${report.night}`, {
+      page: 'night-report',
+      rows: [{ label: 'Клиентов принято', value: report.visitors }, { label: 'Обслужено', value: report.served }, { label: 'Отказов', value: report.refused }, { label: 'Верных решений', value: report.correctDecisions }, { label: 'Ошибочных решений', value: report.wrongDecisions }, { label: 'Самозванцев обнаружено', value: report.impostorsCaught }, { label: 'Самозванцев пропущено', value: report.impostorsMissed }, { label: 'Прибыль', value: `${report.profit} ₽` }],
+      actions: [{ label: 'Начать следующую ночь', action: 'next-night' }],
+    });
+  }
+
+  protected startNextNight(): void {
+    if (this.nextNightStarted) return;
+    this.nextNightStarted = true;
+    if (this.ui.menu?.page === 'night-report' && this.ui.menu.actions) {
+      this.ui.menu.actions = this.ui.menu.actions.map((action) => action.action === 'next-night' ? { ...action, disabled: true } : action);
+    }
+    const next = this.nightManager.startNextNight();
+    this.initializeNight(next.night);
+  }
+
+  async save(): Promise<void> {
+    await this.saves.createSave({
+      version: 2,
+      seed: this.seed,
+      night: this.state.shift.night,
+      shiftMinutes: this.state.shift.shiftMinutes,
+      money: this.economy.record.balance,
+      npcStates: this.npc.exportStates(),
+      activeVisit: this.visit,
+      dialogueNodeId: this.dialogueNodeId,
+      dialogueHistory: [...this.dialogueHistory],
+      storyFlags: this.journal.filter((entry) => entry.includes('ошиб')),
+      journal: [...this.journal],
+      settings: {},
+      activeRules: this.ruleManager.getActiveRules(),
+      nightQueue: [...this.nightQueue],
+      impostorIds: [...this.impostorIds],
+      nightStats: { visitors: this.nightStats.visitors, served: this.nightStats.served, refused: this.nightStats.refused, correct: this.nightStats.correct, wrong: this.nightStats.wrong, caught: this.nightStats.caught, missed: this.nightStats.missed, innocentRefused: this.nightStats.innocentRefused, revenue: this.nightStats.revenue, expenses: this.nightStats.expenses },
+      savedAt: new Date().toISOString(),
+    });
+  }
+
+  async load(): Promise<boolean> {
+    const save = await this.saves.loadSave();
+    if (!save) return false;
+    this.seed = save.seed;
+    this.nightManager.restoreNight(save.night);
+    this.state.shift.night = save.night;
+    this.state.shift.shiftMinutes = save.shiftMinutes;
+    this.state.shift.money = save.money;
+    this.economy.record.balance = save.money;
+    this.syncBalance();
+    this.npc.restoreStates(save.npcStates as never[]);
+
+    if (save.activeVisit && typeof save.activeVisit === 'object') {
+      const restored = save.activeVisit as Visit;
+      if (this.npc.getRecord(restored.npcId)) {
+        this.visitorId = restored.npcId;
+        this.visit = restored;
+        this.cashLiters = 999;
+        this.cashItemId = restored.purchaseItemId;
+        this.cashFuelLiters = 0;
+        this.cashFuelCost = 0;
+        this.cashSaleMessage = null;
+      }
+    }
+    if (typeof save.dialogueNodeId === 'string') this.dialogueNodeId = save.dialogueNodeId;
+    if (Array.isArray(save.dialogueHistory)) this.dialogueHistory.splice(0, this.dialogueHistory.length, ...(save.dialogueHistory as string[]));
+    if (Array.isArray(save.nightQueue)) this.nightQueue = save.nightQueue as string[];
+    if (Array.isArray(save.impostorIds)) {
+      this.impostorIds.clear();
+      (save.impostorIds as string[]).forEach((id) => this.impostorIds.add(id));
+    }
+    if (save.nightStats) {
+      this.nightStats.visitors = Number(save.nightStats.visitors ?? 0);
+      this.nightStats.served = Number(save.nightStats.served ?? 0);
+      this.nightStats.refused = Number(save.nightStats.refused ?? 0);
+      this.nightStats.correct = Number(save.nightStats.correct ?? 0);
+      this.nightStats.wrong = Number(save.nightStats.wrong ?? 0);
+      this.nightStats.caught = Number(save.nightStats.caught ?? 0);
+      this.nightStats.missed = Number(save.nightStats.missed ?? 0);
+      this.nightStats.innocentRefused = Number(save.nightStats.innocentRefused ?? 0);
+      this.nightStats.revenue = Number(save.nightStats.revenue ?? 0);
+      this.nightStats.expenses = Number(save.nightStats.expenses ?? 0);
+    }
+    const activeVisitCount = this.visit.state === 'completed' || this.visit.state === 'departing' ? 0 : 1;
+    this.nightStats.visitors = this.nightStats.served + this.nightStats.refused + activeVisitCount;
+
+    const record = this.npc.getRecord(this.visitorId);
+    if (record) {
+      this.impostorProfile = this.impostorIds.has(record.id)
+        ? this.impostorGenerator.generate(record, this.seed, this.nightManager.getNightNumber())
+        : null;
+      this.documentSet = this.documentGenerator.generate(record, this.nightManager.getNightNumber(), this.impostorProfile ?? undefined);
+      this.renderComputer();
+    }
+    return true;
+  }
+}
