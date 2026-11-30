@@ -1,17 +1,20 @@
-import { Application, Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle } from 'pixi.js';
 import type { EventBus } from '../core/EventBus';
 
 export class GasStationScene {
   readonly container = new Container();
   private readonly rain = new Container();
   private readonly visitor = new Container();
+  private readonly windowContents = new Container();
   private noticeboard!: Graphics;
   private monitor!: Graphics;
 
   constructor(private readonly app: Application, private readonly events: EventBus) {
     this.buildRoom();
-    this.buildNoticeboard();
+    this.buildWindowBackground();
     this.buildVisitor();
+    this.buildWindowForeground();
+    this.buildNoticeboard();
     this.buildComputer();
     this.buildCounter();
     this.app.stage.addChild(this.container);
@@ -35,37 +38,70 @@ export class GasStationScene {
   }
 
   private buildRoom(): void {
-    const wall = new Graphics().rect(0, 0, 960, 540).fill(0x15191a);
-    wall.rect(0, 62, 960, 265).fill(0x252b28);
-    wall.rect(0, 327, 960, 213).fill(0x30271f);
+    const wall = new Graphics().rect(0, 0, 960, 540).fill(0x111516);
+    wall.rect(0, 62, 960, 265).fill(0x202522);
+    wall.rect(0, 327, 960, 213).fill(0x29221c);
+    wall.rect(0, 62, 960, 4).fill(0x313530);
+    wall.rect(0, 322, 960, 6).fill(0x28251f);
+    wall.moveTo(286, 62).lineTo(286, 327).stroke({ width: 1, color: 0x30332e, alpha: 0.32 });
+    wall.moveTo(670, 62).lineTo(670, 327).stroke({ width: 1, color: 0x30332e, alpha: 0.32 });
     this.container.addChild(wall);
 
-    const backWindow = new Graphics()
-      .rect(330, 70, 300, 210)
-      .fill(0x0b1518)
-      .stroke({ width: 10, color: 0x343936 });
-    backWindow.rect(342, 82, 276, 186).fill(0x14252a);
-    backWindow.rect(342, 210, 276, 58).fill(0x1b2527);
-    backWindow.rect(476, 82, 5, 186).fill(0x343936);
-    this.container.addChild(backWindow);
-
-    for (let i = 0; i < 42; i += 1) {
-      const x = 342 + ((i * 53) % 276);
-      const y = 82 + ((i * 37) % 186);
-      const drop = new Graphics().moveTo(x, y).lineTo(x - 3, y + 9).stroke({ width: 1, color: 0x87a7ad, alpha: 0.18 });
-      this.rain.addChild(drop);
-    }
-    this.container.addChild(this.rain);
-
     const ceilingLamp = new Graphics()
-      .circle(480, 56, 74).fill({ color: 0xd2bd79, alpha: 0.07 })
-      .rect(438, 24, 84, 12).fill(0x555347)
-      .circle(480, 43, 7).fill(0xe4d49a);
+      .circle(480, 55, 66).fill({ color: 0xd2bd79, alpha: 0.035 })
+      .rect(438, 24, 84, 12).fill(0x393a32)
+      .circle(480, 43, 6).fill(0xc8b77d);
     this.container.addChild(ceilingLamp);
 
-    const sign = new Text({ text: 'НОЧНАЯ СМЕНА', style: { fontFamily: 'monospace', fontSize: 12, fill: 0xa4aea7, letterSpacing: 3 } });
-    sign.position.set(376, 46);
-    this.container.addChild(sign);
+    const wallDetails = new Graphics()
+      .circle(690, 34, 15).fill(0x171b18).stroke({ width: 2, color: 0x4a4b40, alpha: 0.8 })
+      .circle(690, 34, 2).fill(0x8c8a6c)
+      .moveTo(690, 34).lineTo(690, 25).stroke({ width: 1, color: 0x8c8a6c })
+      .moveTo(690, 34).lineTo(697, 37).stroke({ width: 1, color: 0x8c8a6c })
+      .moveTo(646, 62).lineTo(646, 312).lineTo(653, 312).stroke({ width: 3, color: 0x363a34, alpha: 0.62 })
+      .rect(654, 298, 13, 20).fill(0x292d28).stroke({ width: 1, color: 0x4b5048 });
+    this.container.addChild(wallDetails);
+  }
+
+  private buildWindowBackground(): void {
+    const outside = new Graphics()
+      .rect(342, 82, 276, 186).fill(0x0c181d)
+      .rect(342, 195, 276, 73).fill(0x111b1e)
+      .circle(574, 112, 23).fill({ color: 0xc3b987, alpha: 0.035 })
+      .circle(574, 112, 12).fill({ color: 0xb9b58e, alpha: 0.58 })
+      .circle(578, 108, 11).fill({ color: 0x0e1a1e, alpha: 0.88 });
+
+    const stars = [
+      [365, 108], [391, 133], [423, 101], [449, 122], [507, 105],
+      [533, 139], [596, 132], [384, 166], [550, 93], [404, 116],
+    ] as const;
+    for (const [x, y] of stars) {
+      outside.circle(x, y, 1).fill({ color: 0xaab5a8, alpha: 0.42 });
+    }
+
+    outside
+      .moveTo(342, 211).lineTo(388, 181).lineTo(425, 205).lineTo(466, 173)
+      .lineTo(507, 211).lineTo(550, 188).lineTo(618, 218).lineTo(618, 268)
+      .lineTo(342, 268).closePath().fill(0x172123)
+      .moveTo(342, 224).lineTo(383, 208).lineTo(423, 227).lineTo(465, 204)
+      .lineTo(504, 226).lineTo(552, 210).lineTo(618, 236).lineTo(618, 268)
+      .lineTo(342, 268).closePath().fill(0x11191b)
+      .moveTo(466, 218).lineTo(445, 268).lineTo(521, 268).lineTo(493, 218)
+      .closePath().fill({ color: 0x20282a, alpha: 0.72 })
+      .rect(342, 246, 276, 22).fill({ color: 0x090f11, alpha: 0.22 });
+
+    const distantLights = new Graphics()
+      .circle(369, 229, 2).fill({ color: 0xd0aa6c, alpha: 0.68 })
+      .circle(579, 234, 2).fill({ color: 0xd0aa6c, alpha: 0.58 })
+      .rect(370, 229, 1, 15).fill({ color: 0x51574e, alpha: 0.7 })
+      .rect(579, 234, 1, 11).fill({ color: 0x51574e, alpha: 0.7 });
+
+    this.windowContents.addChild(outside, distantLights);
+    const mask = new Graphics().rect(342, 82, 276, 186).fill(0xffffff);
+    mask.eventMode = 'none';
+    this.container.addChild(mask);
+    this.windowContents.mask = mask;
+    this.container.addChild(this.windowContents);
   }
 
   private buildNoticeboard(): void {
@@ -98,8 +134,8 @@ export class GasStationScene {
   }
 
   private buildVisitor(): void {
-    const STANDING_POINT = { x: 480, groundY: 350 };
-    const VISITOR_SCALE = 0.82;
+    const STANDING_POINT = { x: 480, groundY: 330 };
+    const VISITOR_SCALE = 0.72;
     const SPRITE_BOTTOM_OFFSET = 125;
 
     // The visitor container's position represents the bottom-center world-space anchor.
@@ -136,8 +172,29 @@ export class GasStationScene {
       this.events.emit('ui.tooltip', { text: '', visible: false });
     });
     this.visitor.on('pointertap', () => this.events.emit('visitor.interact', { npcId: 'active' }));
-    this.container.addChild(this.visitor);
+    this.windowContents.addChild(this.visitor);
     this.visitor.visible = false;
+  }
+
+  private buildWindowForeground(): void {
+    for (let i = 0; i < 36; i += 1) {
+      const x = 346 + ((i * 53) % 268);
+      const y = 84 + ((i * 37) % 180);
+      const drop = new Graphics()
+        .moveTo(x, y)
+        .lineTo(x - 3, y + 8)
+        .stroke({ width: 1, color: 0x91a5a3, alpha: 0.13 });
+      this.rain.addChild(drop);
+    }
+    this.windowContents.addChild(this.rain);
+
+    const frame = new Graphics()
+      .rect(330, 70, 300, 210).fill({ color: 0x141917, alpha: 0.16 })
+      .rect(330, 70, 300, 210).stroke({ width: 10, color: 0x292e2b })
+      .rect(342, 82, 276, 186).stroke({ width: 2, color: 0x52605a, alpha: 0.58 })
+      .rect(476, 82, 5, 186).fill({ color: 0x343a36, alpha: 0.86 })
+      .rect(342, 267, 276, 5).fill({ color: 0x333a35, alpha: 0.88 });
+    this.container.addChild(frame);
   }
 
   private buildComputer(): void {
@@ -158,13 +215,23 @@ export class GasStationScene {
 
   private buildCounter(): void {
     const counter = new Graphics()
-      .rect(42, 350, 876, 190).fill(0x49392b).stroke({ width: 8, color: 0x211a14 });
-    counter.rect(42, 350, 876, 24).fill(0x62503b);
-    counter.rect(268, 374, 424, 166).fill(0x342b23).stroke({ width: 4, color: 0x211a14 });
+      .rect(42, 350, 876, 190).fill(0x403329).stroke({ width: 8, color: 0x1b1713 });
+    counter.rect(42, 350, 876, 24).fill(0x574735);
+    counter.rect(268, 374, 424, 166).fill(0x302720).stroke({ width: 4, color: 0x1b1713 });
+    counter.rect(72, 383, 128, 2).fill({ color: 0x8a7559, alpha: 0.16 });
+    counter.rect(710, 386, 168, 2).fill({ color: 0x8a7559, alpha: 0.14 });
+    counter.rect(78, 340, 70, 7).fill(0x242623);
+    counter.rect(81, 336, 64, 5).fill(0x686657);
+    counter.rect(84, 332, 58, 4).fill({ color: 0xb9b49a, alpha: 0.72 });
+    counter.rect(764, 337, 32, 12).fill(0x292c28).stroke({ width: 2, color: 0x55564b });
+    counter.ellipse(780, 336, 14, 4).fill(0x646353);
+    counter.rect(773, 330, 14, 4).fill({ color: 0xb6b295, alpha: 0.45 });
+    counter.moveTo(776, 329).lineTo(776, 320).stroke({ width: 1, color: 0xaaa88d, alpha: 0.16 });
+    counter.moveTo(784, 329).lineTo(784, 321).stroke({ width: 1, color: 0xaaa88d, alpha: 0.13 });
     this.container.addChild(counter);
 
     const glassDivider = new Graphics()
-      .rect(330, 286, 300, 64).fill({ color: 0x7f9d9a, alpha: 0.08 }).stroke({ width: 4, color: 0x1b2422 });
+      .rect(330, 286, 300, 64).fill({ color: 0x7f9d9a, alpha: 0.055 }).stroke({ width: 4, color: 0x171e1c });
     this.container.addChild(glassDivider);
   }
 }

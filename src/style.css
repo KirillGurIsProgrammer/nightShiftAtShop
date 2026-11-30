@@ -39,6 +39,18 @@ html, body, #app {
   inset: 0;
 }
 
+#canvas-host::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(3, 8, 10, 0.08) 0%, rgba(3, 7, 9, 0.2) 58%, rgba(2, 5, 7, 0.52) 100%),
+    linear-gradient(180deg, rgba(6, 10, 12, 0.16), rgba(4, 5, 5, 0.22));
+  mix-blend-mode: multiply;
+}
+
 canvas {
   display: block;
   width: 100% !important;
