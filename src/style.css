@@ -46,8 +46,8 @@ html, body, #app {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 43%, rgba(3, 8, 10, 0.08) 0%, rgba(3, 7, 9, 0.2) 58%, rgba(2, 5, 7, 0.52) 100%),
-    linear-gradient(180deg, rgba(6, 10, 12, 0.16), rgba(4, 5, 5, 0.22));
+    radial-gradient(ellipse at 50% 43%, rgba(3, 8, 10, 0.04) 0%, rgba(3, 7, 9, 0.12) 58%, rgba(2, 5, 7, 0.28) 100%),
+    linear-gradient(180deg, rgba(6, 10, 12, 0.08), rgba(4, 5, 5, 0.1));
   mix-blend-mode: multiply;
 }
 
@@ -82,6 +82,39 @@ canvas {
 }
 
 .activity-panel { color: #9fb1ab; }
+
+#game-root.horror-glitch #hud {
+  animation: hud-signal-glitch 120ms steps(2, end) 12;
+}
+
+#game-root.horror-glitch .computer-shell {
+  animation: monitor-signal-glitch 110ms steps(2, end) 13;
+}
+
+#game-root.horror-glitch .computer-shell::after {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(215, 245, 225, 0.16) 2px 3px),
+    linear-gradient(90deg, transparent 0 42%, rgba(166, 255, 202, 0.16) 45%, transparent 52%);
+  animation: monitor-ripple 130ms steps(2, end) 11;
+}
+
+@keyframes hud-signal-glitch {
+  0%, 100% { filter: none; clip-path: inset(0); }
+  25% { filter: hue-rotate(75deg); clip-path: inset(35% 0 42%); }
+  50% { filter: contrast(1.8); clip-path: inset(8% 0 76%); }
+  75% { filter: hue-rotate(-60deg); clip-path: inset(70% 0 10%); }
+}
+
+@keyframes monitor-signal-glitch {
+  0%, 100% { filter: none; }
+  40% { filter: brightness(1.7) contrast(1.5); }
+  70% { filter: brightness(0.55) contrast(1.8); }
+}
+
+@keyframes monitor-ripple {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 12px, 16px 0; }
+}
 
 .tooltip {
   position: absolute;
@@ -463,6 +496,8 @@ canvas {
 .noticeboard-overlay header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font: 700 10px monospace; }
 .noticeboard-overlay article { padding: 8px; background: #d1cbb0; color: #282820; box-shadow: 2px 3px 5px rgba(0,0,0,.28); font: 9px/1.35 monospace; transform: rotate(-.4deg); }
 .noticeboard-overlay article:nth-of-type(3) { transform: rotate(.8deg); background: #bfc5ae; }
+.noticeboard-overlay article.corrupted { color: #351d19; background: #c9b5a3; box-shadow: 2px 3px 8px rgba(53, 14, 12, .5); }
+.noticeboard-overlay article.corrupted b { color: #6b201b; }
 .noticeboard-overlay button { border: 1px solid #55584e; background: #36382f; color: #d8dac6; font: 700 8px monospace; cursor: pointer; }
 
 .visitor-dialogue {

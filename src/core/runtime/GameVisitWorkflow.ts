@@ -14,13 +14,7 @@ export abstract class GameVisitWorkflow extends GameContext {
     const rules = this.ruleManager.generate(definition.night, this.seed);
     this.ui.notices = rules.map((rule) => ({ title: rule.title, text: rule.description }));
 
-    const records = this.npc.getRecords();
-    this.nightQueue = [];
-    for (let index = 0; index < definition.visitorTarget; index += 1) {
-      const record = records[Math.abs(this.seed + definition.night * 7 + index * 3) % records.length];
-      if (record) this.nightQueue.push(record.id);
-    }
-    if (this.nightQueue.length === 0 && records[0]) this.nightQueue.push(records[0].id);
+    this.nightQueue = this.npc.createRandomizedQueue(definition.visitorTarget);
 
     this.impostorIds.clear();
     const impostorIndex = Math.abs(this.seed + definition.night * 5) % this.nightQueue.length;

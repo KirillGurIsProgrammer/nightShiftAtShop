@@ -11,6 +11,7 @@ import { FuelManager } from '../../systems/fuel/FuelManager';
 import { ShopManager } from '../../systems/shop/ShopManager';
 import { EconomyManager } from '../../systems/economy/EconomyManager';
 import { EventDirector } from '../../systems/events/EventDirector';
+import { HorrorDirector } from '../../systems/events/HorrorDirector';
 import { SaveManager } from '../../persistence/SaveManager';
 import { VisitManager, type Visit } from '../../systems/npc/VisitManager';
 import type { GameUIState, MenuContent } from '../../ui/MenuState';
@@ -35,6 +36,7 @@ export abstract class GameContext {
   protected readonly economy = new EconomyManager();
 
   protected readonly eventDirector = new EventDirector();
+  protected readonly horrorDirector: HorrorDirector;
 
   protected readonly saves = new SaveManager();
 
@@ -97,7 +99,7 @@ export abstract class GameContext {
     }));
     this.fuel = new FuelManager(pumps);
     this.shop = new ShopManager(itemData as ShopItem[]);
-
+    this.horrorDirector = new HorrorDirector(events);
   }
 
   public abstract update(deltaSeconds: number): void;

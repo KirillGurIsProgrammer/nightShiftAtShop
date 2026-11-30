@@ -1,11 +1,66 @@
-import { Application, Container, Graphics, Rectangle } from 'pixi.js';
+import { Application, Container, FillGradient, Graphics, Rectangle } from 'pixi.js';
 import type { EventBus } from '../core/EventBus';
+import type { HorrorEventPayload } from '../systems/events/HorrorDirector';
+
+interface FlickerBeat {
+  brightness: number;
+  durationSeconds: number;
+}
+
+const LIGHT_FLICKER: readonly FlickerBeat[] = [
+  { brightness: 0.18, durationSeconds: 0.08 },
+  { brightness: 0.92, durationSeconds: 0.13 },
+  { brightness: 0.08, durationSeconds: 0.06 },
+  { brightness: 0.74, durationSeconds: 0.11 },
+  { brightness: 0.03, durationSeconds: 0.17 },
+  { brightness: 0.86, durationSeconds: 0.09 },
+  { brightness: 0.42, durationSeconds: 0.2 },
+  { brightness: 1, durationSeconds: 0.18 },
+];
+
+const BRIEF_BLACKOUT: readonly FlickerBeat[] = [
+  { brightness: 0.04, durationSeconds: 0.12 },
+  { brightness: 0.01, durationSeconds: 0.2 },
+  { brightness: 0.12, durationSeconds: 0.07 },
+  { brightness: 0, durationSeconds: 0.24 },
+  { brightness: 0.06, durationSeconds: 0.16 },
+  { brightness: 0.82, durationSeconds: 0.08 },
+  { brightness: 0.38, durationSeconds: 0.15 },
+  { brightness: 1, durationSeconds: 0.2 },
+];
 
 export class GasStationScene {
   readonly container = new Container();
   private readonly rain = new Container();
+  private readonly fog = new Container();
   private readonly visitor = new Container();
   private readonly windowContents = new Container();
+  private readonly windowSashes = new Container();
+  private readonly lightningFlash = new Graphics();
+  private readonly roomDarkness = new Graphics();
+  private readonly powerDip = new Graphics();
+  private readonly lighting = new Container();
+  private readonly lampGlow = new Graphics();
+  private readonly lampCone = new Graphics();
+  private readonly monitorGlow = new Graphics();
+  private readonly vignette = new Graphics();
+  private windowMask!: Graphics;
+  private leftWindowSash: Container | null = null;
+  private rightWindowSash: Container | null = null;
+  private windowOpenProgress = 0;
+  private windowOpenTarget = 0;
+  private windowState: 'open' | 'closed' = 'closed';
+  private visitorPresent = false;
+  private visitorScareRemaining = 0;
+  private atmosphereTime = 0;
+  private lightningTimer = 24 + Math.random() * 32;
+  private lightningRemaining = 0;
+  private flickerBeats: readonly FlickerBeat[] | null = null;
+  private flickerDuration = 0;
+  private flickerElapsed = 0;
+  private flickerBeatIndex = -1;
+  private flickerBeatTimer = 0;
+  private lightIntensity = 1;
   private noticeboard!: Graphics;
   private monitor!: Graphics;
 
@@ -17,15 +72,46 @@ export class GasStationScene {
     this.buildNoticeboard();
     this.buildComputer();
     this.buildCounter();
+    this.buildAtmosphere();
     this.app.stage.addChild(this.container);
+    this.events.on<HorrorEventPayload>('horror.flickerLights', (payload) => this.startLightFlicker(payload));
   }
 
   update(deltaSeconds: number): void {
+    this.updateAtmosphere(deltaSeconds);
+    this.updateWeather(deltaSeconds);
+    this.updateLightFlicker(deltaSeconds);
+    this.updateVisitorScare(deltaSeconds);
+
     // NPC position is deliberately not modified here. Only the rain and optional
     // child-local visual details may animate; the character stays at its world-space stand point.
     for (const child of this.rain.children) {
       child.y += 95 * deltaSeconds;
-      if (child.y > 295) child.y = -15;
+      child.x -= 10 * deltaSeconds;
+      if (child.y > 295) {
+        child.y = -15;
+        child.x = 0;
+      }
+    }
+
+    if (this.windowOpenProgress !== this.windowOpenTarget) {
+      const direction = Math.sign(this.windowOpenTarget - this.windowOpenProgress);
+      this.windowOpenProgress = Math.min(
+        1,
+        Math.max(0, this.windowOpenProgress + direction * deltaSeconds * 1.8),
+      );
+      this.updateWindowSashes();
+      this.rain.alpha = 1 - this.windowOpenProgress * 0.85;
+
+      const fullyOpen = this.windowOpenProgress === 1;
+      const fullyClosed = this.windowOpenProgress === 0;
+      if (fullyOpen && this.windowState !== 'open') {
+        this.windowState = 'open';
+        this.events.emit('window.opened', {});
+      } else if (fullyClosed && this.windowState !== 'closed') {
+        this.windowState = 'closed';
+        this.events.emit('window.closed', {});
+      }
     }
   }
 
@@ -34,7 +120,35 @@ export class GasStationScene {
   }
 
   setVisitorVisible(visible: boolean): void {
-    this.visitor.visible = visible;
+    this.visitorPresent = visible;
+    if (this.visitorScareRemaining <= 0) this.visitor.visible = visible;
+    this.setWindowOpen(visible);
+  }
+
+  startFocusTrapScare(): void {
+    this.visitorScareRemaining = 1.5;
+    this.visitor.visible = true;
+    this.visitor.position.set(480, 240);
+    this.visitor.scale.set(1.12);
+    this.setWindowOpen(false);
+  }
+
+  setWindowOpen(open: boolean): void {
+    if (open === (this.windowOpenTarget === 1)) return;
+    this.windowOpenTarget = open ? 1 : 0;
+    this.events.emit(open ? 'window.opening' : 'window.closing', {});
+  }
+
+  private updateVisitorScare(deltaSeconds: number): void {
+    if (this.visitorScareRemaining <= 0) return;
+
+    this.visitorScareRemaining = Math.max(0, this.visitorScareRemaining - deltaSeconds);
+    if (this.visitorScareRemaining > 0) return;
+
+    this.visitor.position.set(480, 240);
+    this.visitor.scale.set(0.72);
+    this.visitor.visible = this.visitorPresent;
+    this.setWindowOpen(this.visitorPresent);
   }
 
   private buildRoom(): void {
@@ -96,9 +210,32 @@ export class GasStationScene {
       .rect(370, 229, 1, 15).fill({ color: 0x51574e, alpha: 0.7 })
       .rect(579, 234, 1, 11).fill({ color: 0x51574e, alpha: 0.7 });
 
-    this.windowContents.addChild(outside, distantLights);
+    const fogBank = new Graphics()
+      .ellipse(480, 226, 150, 25)
+      .fill(new FillGradient({
+        type: 'radial',
+        center: { x: 0.5, y: 0.5 },
+        innerRadius: 0,
+        outerCenter: { x: 0.5, y: 0.5 },
+        outerRadius: 0.5,
+        colorStops: [
+          { offset: 0, color: '#91a59d24' },
+          { offset: 1, color: '#91a59d00' },
+        ],
+        textureSpace: 'local',
+      }));
+    this.fog.addChild(fogBank);
+
+    this.lightningFlash
+      .rect(342, 82, 276, 186).fill({ color: 0xb9d1da, alpha: 0.42 })
+      .moveTo(535, 83).lineTo(523, 123).lineTo(535, 127).lineTo(518, 159)
+      .stroke({ width: 2, color: 0xe2e7dc, alpha: 0.85 });
+    this.lightningFlash.alpha = 0;
+
+    this.windowContents.addChild(outside, distantLights, this.lightningFlash, this.fog);
     const mask = new Graphics().rect(342, 82, 276, 186).fill(0xffffff);
     mask.eventMode = 'none';
+    this.windowMask = mask;
     this.container.addChild(mask);
     this.windowContents.mask = mask;
     this.container.addChild(this.windowContents);
@@ -188,6 +325,28 @@ export class GasStationScene {
     }
     this.windowContents.addChild(this.rain);
 
+    const leftSash = new Container();
+    leftSash.addChild(
+      new Graphics()
+        .rect(342, 174, 138, 94).fill({ color: 0x18272a, alpha: 0.62 })
+        .rect(342, 174, 138, 94).stroke({ width: 3, color: 0x71817a, alpha: 0.42 })
+        .moveTo(354, 185).lineTo(354, 256).stroke({ width: 1, color: 0x9aaba1, alpha: 0.2 })
+        .rect(460, 212, 5, 18).fill({ color: 0x90978a, alpha: 0.56 }),
+    );
+    const rightSash = new Container();
+    rightSash.addChild(
+      new Graphics()
+        .rect(480, 174, 138, 94).fill({ color: 0x18272a, alpha: 0.62 })
+        .rect(480, 174, 138, 94).stroke({ width: 3, color: 0x71817a, alpha: 0.42 })
+        .moveTo(606, 185).lineTo(606, 256).stroke({ width: 1, color: 0x9aaba1, alpha: 0.2 })
+        .rect(493, 212, 5, 18).fill({ color: 0x90978a, alpha: 0.56 }),
+    );
+    this.windowSashes.addChild(leftSash, rightSash);
+    this.leftWindowSash = leftSash;
+    this.rightWindowSash = rightSash;
+    this.windowSashes.mask = this.windowMask;
+    this.container.addChild(this.windowSashes);
+
     const frame = new Graphics()
       .rect(330, 70, 300, 210).fill({ color: 0x141917, alpha: 0.16 })
       .rect(330, 70, 300, 210).stroke({ width: 10, color: 0x292e2b })
@@ -195,6 +354,13 @@ export class GasStationScene {
       .rect(476, 82, 5, 186).fill({ color: 0x343a36, alpha: 0.86 })
       .rect(342, 267, 276, 5).fill({ color: 0x333a35, alpha: 0.88 });
     this.container.addChild(frame);
+  }
+
+  private updateWindowSashes(): void {
+    const travel = 138 * this.windowOpenProgress;
+    if (!this.leftWindowSash || !this.rightWindowSash) return;
+    this.leftWindowSash.x = -travel;
+    this.rightWindowSash.x = travel;
   }
 
   private buildComputer(): void {
@@ -233,5 +399,143 @@ export class GasStationScene {
     const glassDivider = new Graphics()
       .rect(330, 286, 300, 64).fill({ color: 0x7f9d9a, alpha: 0.055 }).stroke({ width: 4, color: 0x171e1c });
     this.container.addChild(glassDivider);
+  }
+
+  private buildAtmosphere(): void {
+    this.roomDarkness
+      .rect(0, 0, 960, 540)
+      .fill({ color: 0x020405, alpha: 0.13 });
+    this.container.addChild(this.roomDarkness);
+
+    this.powerDip
+      .rect(0, 0, 960, 540)
+      .fill(0x020304);
+    this.powerDip.alpha = 0;
+    this.container.addChild(this.powerDip);
+
+    this.lampCone
+      .moveTo(438, 38).lineTo(522, 38).lineTo(636, 324).lineTo(324, 324).closePath()
+      .fill(new FillGradient({
+        type: 'radial',
+        center: { x: 0.5, y: 0.02 },
+        innerRadius: 0,
+        outerCenter: { x: 0.5, y: 0.02 },
+        outerRadius: 0.7,
+        scale: 0.72,
+        colorStops: [
+          { offset: 0, color: '#cabb8245' },
+          { offset: 0.45, color: '#cabb821b' },
+          { offset: 1, color: '#cabb8200' },
+        ],
+        textureSpace: 'local',
+      }));
+    this.lampCone.alpha = 0.62;
+
+    this.lampGlow
+      .ellipse(480, 126, 128, 164)
+      .fill(new FillGradient({
+        type: 'radial',
+        center: { x: 0.5, y: 0.2 },
+        innerRadius: 0,
+        outerCenter: { x: 0.5, y: 0.2 },
+        outerRadius: 0.5,
+        colorStops: [
+          { offset: 0, color: '#c9b97930' },
+          { offset: 1, color: '#c9b97900' },
+        ],
+        textureSpace: 'local',
+      }));
+
+    this.monitorGlow
+      .ellipse(823, 220, 156, 120)
+      .fill(new FillGradient({
+        type: 'radial',
+        center: { x: 0.5, y: 0.48 },
+        innerRadius: 0,
+        outerCenter: { x: 0.5, y: 0.48 },
+        outerRadius: 0.5,
+        colorStops: [
+          { offset: 0, color: '#7ab99a42' },
+          { offset: 0.56, color: '#7ab99a16' },
+          { offset: 1, color: '#7ab99a00' },
+        ],
+        textureSpace: 'local',
+      }));
+
+    this.lighting.blendMode = 'add';
+    this.lighting.addChild(this.lampCone, this.lampGlow, this.monitorGlow);
+    this.container.addChild(this.lighting);
+
+    this.vignette
+      .rect(0, 0, 960, 540)
+      .fill(new FillGradient({
+        type: 'radial',
+        center: { x: 0.5, y: 0.47 },
+        innerRadius: 0.18,
+        outerCenter: { x: 0.5, y: 0.47 },
+        outerRadius: 0.82,
+        colorStops: [
+          { offset: 0, color: '#02050700' },
+          { offset: 0.56, color: '#02050714' },
+          { offset: 1, color: '#02050770' },
+        ],
+        textureSpace: 'local',
+      }));
+    this.container.addChild(this.vignette);
+  }
+
+  private updateAtmosphere(deltaSeconds: number): void {
+    this.atmosphereTime += deltaSeconds;
+    const lampPulse = 0.9 + Math.sin(this.atmosphereTime * 2.1) * 0.06;
+    const monitorPulse = 0.9 + Math.sin(this.atmosphereTime * 1.4 + 0.8) * 0.1;
+    this.lampGlow.alpha = lampPulse * this.lightIntensity;
+    this.lampCone.alpha = 0.62 * lampPulse * this.lightIntensity;
+    this.monitorGlow.alpha = monitorPulse * this.lightIntensity;
+  }
+
+  private updateWeather(deltaSeconds: number): void {
+    this.fog.x = Math.sin(this.atmosphereTime * 0.12) * 9;
+    this.fog.alpha = 0.55 + Math.sin(this.atmosphereTime * 0.24) * 0.12;
+
+    if (this.lightningRemaining > 0) {
+      this.lightningRemaining = Math.max(0, this.lightningRemaining - deltaSeconds);
+      this.lightningFlash.alpha = this.lightningRemaining > 0.16 ? 0.8 : 0.36;
+      if (this.lightningRemaining === 0) this.lightningFlash.alpha = 0;
+      return;
+    }
+
+    this.lightningTimer -= deltaSeconds;
+    if (this.lightningTimer <= 0) {
+      this.lightningRemaining = 0.28;
+      this.lightningTimer = 28 + Math.random() * 38;
+    }
+  }
+
+  private startLightFlicker(payload: HorrorEventPayload): void {
+    this.flickerBeats = payload.variant === 'brief_blackout' ? BRIEF_BLACKOUT : LIGHT_FLICKER;
+    this.flickerDuration = Math.max(0.5, payload.durationSeconds);
+    this.flickerElapsed = 0;
+    this.flickerBeatIndex = -1;
+    this.flickerBeatTimer = 0;
+  }
+
+  private updateLightFlicker(deltaSeconds: number): void {
+    if (!this.flickerBeats) return;
+
+    this.flickerElapsed += deltaSeconds;
+    this.flickerBeatTimer -= deltaSeconds;
+    while (this.flickerBeatTimer <= 0 && this.flickerElapsed < this.flickerDuration) {
+      this.flickerBeatIndex = (this.flickerBeatIndex + 1) % this.flickerBeats.length;
+      const beat = this.flickerBeats[this.flickerBeatIndex];
+      if (!beat) break;
+      this.lightIntensity = beat.brightness;
+      this.flickerBeatTimer += beat.durationSeconds;
+    }
+
+    if (this.flickerElapsed >= this.flickerDuration) {
+      this.flickerBeats = null;
+      this.lightIntensity = 1;
+    }
+    this.powerDip.alpha = (1 - this.lightIntensity) * 0.62;
   }
 }

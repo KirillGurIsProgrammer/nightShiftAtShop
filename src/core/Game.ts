@@ -2,6 +2,7 @@ import { GameNightWorkflow } from './runtime/GameNightWorkflow';
 import type { EventBus } from './EventBus';
 import type { GameState } from './GameState';
 import type { GameUIState } from '../ui/MenuState';
+import type { HorrorFocusTarget } from '../systems/events/HorrorDirector';
 
 export class Game extends GameNightWorkflow {
   constructor(state: GameState, events: EventBus, ui: GameUIState) {
@@ -31,6 +32,7 @@ export class Game extends GameNightWorkflow {
   }
 
   update(deltaSeconds: number): void {
+    this.horrorDirector.update(deltaSeconds);
     const expired = this.eventDirector.update(deltaSeconds);
     expired.forEach((id) => this.journal.push(`Событие завершено: ${id}`));
     if (Math.random() < deltaSeconds * 0.008) {
@@ -44,5 +46,9 @@ export class Game extends GameNightWorkflow {
       this.nightManager.requestEnd();
       this.state.setActivity('Смена закончилась — завершите текущий визит');
     }
+  }
+
+  setFocusTarget(target: HorrorFocusTarget): void {
+    this.horrorDirector.setFocusTarget(target);
   }
 }

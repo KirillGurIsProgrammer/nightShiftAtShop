@@ -13,6 +13,33 @@ export class NPCManager {
     return this.records.map((npc) => ({ ...npc, vehicle: { ...npc.vehicle }, documents: { ...npc.documents } }));
   }
 
+  createRandomizedQueue(count: number, random: () => number = Math.random): string[] {
+    const queue: string[] = [];
+
+    while (queue.length < count) {
+      const shuffled = [...this.records];
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex]!, shuffled[index]!];
+      }
+
+      const lastQueuedId = queue.at(-1);
+      if (shuffled.length > 1 && shuffled[0]?.id === lastQueuedId) {
+        const differentVisitorIndex = shuffled.findIndex((npc) => npc.id !== lastQueuedId);
+        if (differentVisitorIndex > 0) {
+          [shuffled[0], shuffled[differentVisitorIndex]] = [shuffled[differentVisitorIndex]!, shuffled[0]!];
+        }
+      }
+
+      for (const npc of shuffled) {
+        if (queue.length >= count) break;
+        queue.push(npc.id);
+      }
+    }
+
+    return queue;
+  }
+
   getState(id: string): NPCState {
     const existing = this.states.get(id);
     if (existing) return existing;
