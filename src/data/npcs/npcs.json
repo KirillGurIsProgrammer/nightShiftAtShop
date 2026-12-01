@@ -85,5 +85,208 @@
     "history": "Перевозит продукты на юг региона.",
     "storyFeatures": ["Проехала пустой трассу, которой не было на карте"],
     "behaviorProfile": "Nervous"
+  },
+  {
+    "id": "npc_anna",
+    "name": "Анна Белова",
+    "age": 34,
+    "residence": "Берёзовка",
+    "profession": "Почтальон",
+    "personality": "Доброжелательная, наблюдательная",
+    "appearance": "Синяя куртка, вязаный шарф",
+    "vehicle": {
+      "make": "Lada",
+      "model": "Niva",
+      "color": "Светло-серый",
+      "plate": "К62 АР 27",
+      "fuelType": "petrol",
+      "tankCapacity": 58,
+      "fuelLevel": 19
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2029-04-12",
+      "insuranceExpiry": "2027-09-18"
+    },
+    "preferences": ["coffee", "snack"],
+    "schedule": [1, 2, 4, 5],
+    "appearanceChance": 0.78,
+    "history": "Развозит корреспонденцию по деревням вдоль старого тракта.",
+    "storyFeatures": ["Однажды доставила письмо на адрес, которого нет ни на одной карте"],
+    "behaviorProfile": "Friendly"
+  },
+  {
+    "id": "npc_sergey",
+    "name": "Сергей Лыткин",
+    "age": 47,
+    "residence": "Каменка",
+    "profession": "Механик",
+    "personality": "Практичный, немного ворчливый",
+    "appearance": "Потёртая рабочая куртка, руки в машинном масле",
+    "vehicle": {
+      "make": "GAZ",
+      "model": "Sobol",
+      "color": "Тёмно-синий",
+      "plate": "Р31 МУ 24",
+      "fuelType": "petrol",
+      "tankCapacity": 64,
+      "fuelLevel": 16
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2027-10-06",
+      "insuranceExpiry": "2027-03-29"
+    },
+    "preferences": ["coffee", "bandage"],
+    "schedule": [1, 3, 4],
+    "appearanceChance": 0.72,
+    "history": "Чинит сельскую технику и иногда помогает водителям на трассе.",
+    "storyFeatures": ["Узнаёт неисправность двигателя по звуку ещё до того, как машина остановится"],
+    "behaviorProfile": "Normal"
+  },
+  {
+    "id": "npc_nadezhda",
+    "name": "Надежда Фомина",
+    "age": 55,
+    "residence": "Сосновка",
+    "profession": "Библиотекарь",
+    "personality": "Терпеливая, рассеянная",
+    "appearance": "Длинное пальто цвета охры, очки в тонкой оправе",
+    "vehicle": {
+      "make": "Moskvich",
+      "model": "2141",
+      "color": "Тёмно-красный",
+      "plate": "Е08 НС 27",
+      "fuelType": "petrol",
+      "tankCapacity": 55,
+      "fuelLevel": 11
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2028-02-17",
+      "insuranceExpiry": "2027-12-03"
+    },
+    "preferences": ["coffee", "map"],
+    "schedule": [2, 3, 5],
+    "appearanceChance": 0.68,
+    "history": "Работает в районной библиотеке и собирает старые дорожные карты.",
+    "storyFeatures": ["В одном из архивных атласов нашла дорогу, которой больше не существует"],
+    "behaviorProfile": "Normal"
+  },
+  {
+    "id": "npc_timur",
+    "name": "Тимур Сафиуллин",
+    "age": 26,
+    "residence": "Дубровка",
+    "profession": "Электрик",
+    "personality": "Общительный, любопытный",
+    "appearance": "Светлая ветровка, на плече сумка с инструментами",
+    "vehicle": {
+      "make": "Renault",
+      "model": "Duster",
+      "color": "Песочный",
+      "plate": "Т54 КВ 24",
+      "fuelType": "petrol",
+      "tankCapacity": 50,
+      "fuelLevel": 14
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2030-06-21",
+      "insuranceExpiry": "2027-05-11"
+    },
+    "preferences": ["water", "snack"],
+    "schedule": [1, 2, 3, 4],
+    "appearanceChance": 0.81,
+    "history": "Обслуживает линии связи и электрооборудование в окрестных посёлках.",
+    "storyFeatures": ["Несколько раз находил включённый радиоприёмник в запертых пустых домах"],
+    "behaviorProfile": "Friendly"
+  },
+  {
+    "id": "npc_pavel",
+    "name": "Павел Ершов",
+    "age": 39,
+    "residence": "Лесная Усадьба",
+    "profession": "Ветеринар",
+    "personality": "Спокойный, заботливый",
+    "appearance": "Зелёный свитер под старой курткой, усталый взгляд",
+    "vehicle": {
+      "make": "Skoda",
+      "model": "Octavia",
+      "color": "Серебристый",
+      "plate": "В26 ОТ 27",
+      "fuelType": "diesel",
+      "tankCapacity": 55,
+      "fuelLevel": 9
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2028-07-30",
+      "insuranceExpiry": "2027-11-16"
+    },
+    "preferences": ["coffee", "bandage"],
+    "schedule": [2, 3, 4, 5],
+    "appearanceChance": 0.7,
+    "history": "Выезжает на фермы и в отдалённые посёлки, где больше некому помочь.",
+    "storyFeatures": ["Отказывается ездить по северной дороге после наступления темноты"],
+    "behaviorProfile": "Normal"
+  },
+  {
+    "id": "npc_arkady",
+    "name": "Аркадий Воронцов",
+    "age": 52,
+    "residence": "Каменка",
+    "profession": "Бывший охранник лесного склада",
+    "personality": "Замкнутый, настороженный",
+    "appearance": "Чёрная форменная куртка без знаков различия, неподвижный взгляд",
+    "vehicle": {
+      "make": "UAZ",
+      "model": "Patriot",
+      "color": "Графитовый",
+      "plate": "Н73 ВХ 24",
+      "fuelType": "diesel",
+      "tankCapacity": 68,
+      "fuelLevel": 23
+    },
+    "documents": {
+      "licenseCategory": "BC",
+      "licenseExpiry": "2027-01-09",
+      "insuranceExpiry": "2026-12-18"
+    },
+    "preferences": ["coffee", "map"],
+    "schedule": [1, 4],
+    "appearanceChance": 0.42,
+    "history": "Уволился после пожара на складе. В официальных записях причина увольнения не указана.",
+    "storyFeatures": ["Утверждает, что в ночь пожара склад был пуст, хотя журнал отмечает въезд машины"],
+    "behaviorProfile": "Aggressive"
+  },
+  {
+    "id": "npc_lidiya",
+    "name": "Лидия Черкасова",
+    "age": 44,
+    "residence": "Северный кордон",
+    "profession": "Диспетчер закрытого метеопоста",
+    "personality": "Холодная, уклончивая",
+    "appearance": "Светлый плащ, сухие волосы несмотря на дождь",
+    "vehicle": {
+      "make": "Volga",
+      "model": "Gaz 3102",
+      "color": "Чёрный",
+      "plate": "С19 УЕ 27",
+      "fuelType": "petrol",
+      "tankCapacity": 60,
+      "fuelLevel": 7
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2028-09-25",
+      "insuranceExpiry": "2027-02-14"
+    },
+    "preferences": ["coffee", "map"],
+    "schedule": [2, 5],
+    "appearanceChance": 0.38,
+    "history": "Метеопост закрыли несколько лет назад, но Лидия продолжает говорить, что выходит там на смены.",
+    "storyFeatures": ["При каждом разговоре называет разное время закрытия поста и не замечает противоречий"],
+    "behaviorProfile": "Unusual"
   }
 ]
