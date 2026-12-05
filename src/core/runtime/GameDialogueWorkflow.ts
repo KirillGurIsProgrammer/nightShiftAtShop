@@ -15,7 +15,7 @@ export abstract class GameDialogueWorkflow extends GameCommerceWorkflow {
     const choices = this.dialogue.getAvailableChoices(node.id, this.dialogueRuntime);
     const item = this.visit.purchaseItemId ? this.shop.getItems().find((candidate) => candidate.id === this.visit.purchaseItemId) : undefined;
     const requestText = this.dialogueNodeId === 'greeting'
-      ? `Добрый вечер. Мне, пожалуйста, полный бак на колонке ${this.visit.pumpId}.${item ? ` Также нужен товар: ${item.name}.` : ''}`
+      ? `${record.openingLine ?? 'Добрый вечер.'} Мне, пожалуйста, полный бак на колонке ${this.visit.pumpId}.${item ? ` Также нужен товар: ${item.name}.` : ''}`
       : node.npcText;
     if (this.dialogueNodeId === 'greeting' && this.dialogueHistory.length === 0) {
       this.dialogueHistory.push(`Посетитель: ${requestText}`);
@@ -78,11 +78,11 @@ export abstract class GameDialogueWorkflow extends GameCommerceWorkflow {
     }
 
     let answer = '';
-    if (question === 'name') answer = this.impostorProfile?.type === 'borrowed-identity' ? this.impostorProfile.legendName : record.name;
-    else if (question === 'origin') answer = `Я ехал из района «${record.residence}».`;
-    else if (question === 'destination') answer = 'Следующая остановка — Сосновка.';
-    else if (question === 'owner') answer = this.impostorProfile?.type === 'borrowed-identity' ? `Машина принадлежит ${this.impostorProfile.legendName}.` : `Автомобиль оформлен на ${record.name}.`;
-    else if (question === 'vehicle') answer = `${record.vehicle.make} ${record.vehicle.model}, номер ${record.vehicle.plate}, цвет ${record.vehicle.color}.`;
+    if (question === 'name') answer = record.answers?.name ?? (this.impostorProfile?.type === 'borrowed-identity' ? this.impostorProfile.legendName : record.name);
+    else if (question === 'origin') answer = record.answers?.origin ?? `Я ехал из района «${record.residence}».`;
+    else if (question === 'destination') answer = record.answers?.destination ?? 'Следующая остановка — Сосновка.';
+    else if (question === 'owner') answer = record.answers?.owner ?? (this.impostorProfile?.type === 'borrowed-identity' ? `Машина принадлежит ${this.impostorProfile.legendName}.` : `Автомобиль оформлен на ${record.name}.`);
+    else if (question === 'vehicle') answer = record.answers?.vehicle ?? `${record.vehicle.make} ${record.vehicle.model}, номер ${record.vehicle.plate}, цвет ${record.vehicle.color}.`;
 
     if (answer) {
       this.dialogueHistory.push(`Вопрос: ${question}`);

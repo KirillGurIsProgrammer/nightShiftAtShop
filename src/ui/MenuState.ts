@@ -70,6 +70,7 @@ export interface GameUIState {
     night: number;
     money: number;
     score: number;
+    ammo: number;
     time: string;
     activity: string;
   };
@@ -108,7 +109,7 @@ export function createGameUIState(): GameUIState {
     mainMenu: { open: true, panel: 'main', hasSave: false, saveNight: 1 },
     settings: { musicVolume: 35, sfxVolume: 50, ambientVolume: 45, fullscreen: false },
     menu: null,
-    hud: { night: 1, money: 0, score: 0, time: '22:00', activity: 'Ожидание посетителя' },
+    hud: { night: 1, money: 0, score: 0, ammo: 2, time: '22:00', activity: 'Ожидание посетителя' },
     computerBalance: 0,
     computerOpen: false,
     computerFocused: false,

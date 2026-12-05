@@ -13,16 +13,18 @@ export class NPCManager {
     return this.records.map((npc) => ({ ...npc, vehicle: { ...npc.vehicle }, documents: { ...npc.documents } }));
   }
 
-  selectRandomVisitor(previousVisitorId = ''): NPCRecord {
-    const candidates = this.records.filter((npc) => npc.id !== previousVisitorId);
-    const pool = candidates.length > 0 ? candidates : this.records;
+  selectRandomVisitor(previousVisitorId = '', allowKiller = true): NPCRecord {
+    const availableRecords = this.records.filter((npc) => allowKiller || npc.visitorType !== 'killer');
+    const candidates = availableRecords.filter((npc) => npc.id !== previousVisitorId);
+    const pool = candidates.length > 0 ? candidates : availableRecords;
     const visitor = pool[Math.floor(Math.random() * pool.length)];
     if (!visitor) throw new Error('Нет доступных NPC');
     return visitor;
   }
 
-  createRandomizedQueue(count: number, random: () => number = Math.random): string[] {
+  createRandomizedQueue(count: number, random: () => number = Math.random, maxKillerCount = 2): string[] {
     const queue: string[] = [];
+    let killerCount = 0;
 
     while (queue.length < count) {
       const shuffled = [...this.records];
@@ -39,10 +41,15 @@ export class NPCManager {
         }
       }
 
+      let addedVisitors = 0;
       for (const npc of shuffled) {
         if (queue.length >= count) break;
+        if (npc.visitorType === 'killer' && killerCount >= maxKillerCount) continue;
         queue.push(npc.id);
+        addedVisitors += 1;
+        if (npc.visitorType === 'killer') killerCount += 1;
       }
+      if (addedVisitors === 0) throw new Error('Нет подходящих посетителей для очереди');
     }
 
     return queue;

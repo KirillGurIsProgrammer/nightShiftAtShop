@@ -1,6 +1,7 @@
 [
   {
     "id": "npc_maria",
+    "visitorType": "ordinary",
     "name": "Мария Ковалёва",
     "age": 42,
     "residence": "Дубровка",
@@ -30,6 +31,7 @@
   },
   {
     "id": "npc_viktor",
+    "visitorType": "ordinary",
     "name": "Виктор Сомов",
     "age": 61,
     "residence": "Лесная Усадьба",
@@ -59,6 +61,7 @@
   },
   {
     "id": "npc_elena",
+    "visitorType": "ordinary",
     "name": "Елена Морозова",
     "age": 29,
     "residence": "Сосновка",
@@ -88,6 +91,7 @@
   },
   {
     "id": "npc_anna",
+    "visitorType": "ordinary",
     "name": "Анна Белова",
     "age": 34,
     "residence": "Берёзовка",
@@ -117,6 +121,7 @@
   },
   {
     "id": "npc_sergey",
+    "visitorType": "ordinary",
     "name": "Сергей Лыткин",
     "age": 47,
     "residence": "Каменка",
@@ -146,6 +151,7 @@
   },
   {
     "id": "npc_nadezhda",
+    "visitorType": "ordinary",
     "name": "Надежда Фомина",
     "age": 55,
     "residence": "Сосновка",
@@ -175,6 +181,7 @@
   },
   {
     "id": "npc_timur",
+    "visitorType": "ordinary",
     "name": "Тимур Сафиуллин",
     "age": 26,
     "residence": "Дубровка",
@@ -204,6 +211,7 @@
   },
   {
     "id": "npc_pavel",
+    "visitorType": "ordinary",
     "name": "Павел Ершов",
     "age": 39,
     "residence": "Лесная Усадьба",
@@ -233,6 +241,7 @@
   },
   {
     "id": "npc_arkady",
+    "visitorType": "ordinary",
     "name": "Аркадий Воронцов",
     "age": 52,
     "residence": "Каменка",
@@ -262,6 +271,7 @@
   },
   {
     "id": "npc_lidiya",
+    "visitorType": "ordinary",
     "name": "Лидия Черкасова",
     "age": 44,
     "residence": "Северный кордон",
@@ -288,5 +298,309 @@
     "history": "Метеопост закрыли несколько лет назад, но Лидия продолжает говорить, что выходит там на смены.",
     "storyFeatures": ["При каждом разговоре называет разное время закрытия поста и не замечает противоречий"],
     "behaviorProfile": "Unusual"
+  },
+  {
+    "id": "npc_killer_nikolay",
+    "visitorType": "killer",
+    "name": "Николай Руднев",
+    "age": 48,
+    "residence": "Старый тракт",
+    "profession": "Водитель эвакуатора",
+    "personality": "Резкий, скрытный, постоянно оглядывается",
+    "appearance": "На рукавах куртки тёмные пятна, на щеке свежая царапина; взгляд бегает. На пассажирском сиденье лежит тяжёлый свёрток.",
+    "vehicle": {
+      "make": "GAZ",
+      "model": "Valdai",
+      "color": "Тёмно-серый",
+      "plate": "ОТСУТСТВУЕТ",
+      "fuelType": "diesel",
+      "tankCapacity": 80,
+      "fuelLevel": 17
+    },
+    "documents": {
+      "licenseCategory": "C",
+      "licenseExpiry": "2028-08-12",
+      "insuranceExpiry": "2027-03-20"
+    },
+    "preferences": ["coffee", "snack"],
+    "schedule": [1, 2, 4],
+    "appearanceChance": 0.3,
+    "history": "Говорит, что работает на эвакуаторе, но не может назвать диспетчерскую.",
+    "storyFeatures": ["Всегда выбирает пустые участки дороги и избегает разговоров о маршруте"],
+    "behaviorProfile": "Aggressive",
+    "openingLine": "Не задавай лишних вопросов. Просто открой колонку.",
+    "answers": {
+      "name": "Тебе это знать незачем.",
+      "origin": "Издалека. Не помню, как называется.",
+      "destination": "Куда машина довезёт.",
+      "owner": "Я сказал, что моя.",
+      "vehicle": "Большая серая машина. Номер тебе не нужен."
+    }
+  },
+  {
+    "id": "npc_killer_yuri",
+    "visitorType": "killer",
+    "name": "Юрий Шатров",
+    "age": 39,
+    "residence": "Каменка",
+    "profession": "Сторож складов",
+    "personality": "Нервный, отвечает уклончиво и следит за дверью",
+    "appearance": "Пятна на воротнике, длинные царапины на лице и грязь под ногтями. На заднем сиденье лежит незнакомый металлический предмет.",
+    "vehicle": {
+      "make": "UAZ",
+      "model": "3909",
+      "color": "Болотный",
+      "plate": "ОТСУТСТВУЕТ",
+      "fuelType": "petrol",
+      "tankCapacity": 64,
+      "fuelLevel": 9
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2029-02-18",
+      "insuranceExpiry": "2027-06-07"
+    },
+    "preferences": ["coffee", "bandage"],
+    "schedule": [2, 3, 5],
+    "appearanceChance": 0.28,
+    "history": "Утверждает, что сторожит склад у старой дороги, хотя такого адреса нет в справочнике.",
+    "storyFeatures": ["На вопросы о царапинах отвечает, что это следы от веток, но на улице не было ветра"],
+    "behaviorProfile": "Suspicious",
+    "openingLine": "Давайте быстрее. Здесь ночью всякое случается.",
+    "answers": {
+      "name": "Юрий. Кажется. Да, точно Юрий.",
+      "origin": "Из Каменки… или оттуда, где склад.",
+      "destination": "Туда, где меня не будут спрашивать.",
+      "owner": "Автомобиль мой, документы где-то в бардачке.",
+      "vehicle": "Белый фургон. Нет, зелёный. Вы и так видите."
+    }
+  },
+  {
+    "id": "npc_killer_grigory",
+    "visitorType": "killer",
+    "name": "Григорий Мельник",
+    "age": 55,
+    "residence": "Лесная Усадьба",
+    "profession": "Заготовитель древесины",
+    "personality": "Молчаливый, раздражается при вопросах",
+    "appearance": "Старая куртка испачкана тёмными следами, на подбородке заметна царапина. Он то и дело смотрит в зеркала; номер машины закрыт грязью.",
+    "vehicle": {
+      "make": "Lada",
+      "model": "Niva",
+      "color": "Тёмно-зелёный",
+      "plate": "ГРЯЗЬ",
+      "fuelType": "petrol",
+      "tankCapacity": 58,
+      "fuelLevel": 13
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2027-12-09",
+      "insuranceExpiry": "2027-10-11"
+    },
+    "preferences": ["map", "coffee"],
+    "schedule": [1, 3, 5],
+    "appearanceChance": 0.25,
+    "history": "Несколько лет назад перестал появляться на лесопилке, но продолжает называть её местом работы.",
+    "storyFeatures": ["На вопрос о маршруте повторяет одно и то же название дороги, которой нет на карте"],
+    "behaviorProfile": "Aggressive",
+    "openingLine": "Я здесь ненадолго. Не стой у окна.",
+    "answers": {
+      "name": "В документах написано.",
+      "origin": "С той стороны леса.",
+      "destination": "За рекой. Не твоё дело.",
+      "owner": "Я. Хватит уже.",
+      "vehicle": "Моя машина. Остальное на бумагах."
+    }
+  },
+  {
+    "id": "npc_strange_oleg",
+    "visitorType": "strange",
+    "name": "Олег Мальцев",
+    "age": 31,
+    "residence": "Берёзовка",
+    "profession": "Настройщик часов",
+    "personality": "Хамоватый, нервно смеётся и резко меняет тему",
+    "appearance": "Яркий летний плащ поверх зимнего свитера, на руках разные перчатки; всё время смотрит на часы.",
+    "vehicle": {
+      "make": "Moskvich",
+      "model": "2140",
+      "color": "Оранжевый",
+      "plate": "Н52 СТ 27",
+      "fuelType": "petrol",
+      "tankCapacity": 46,
+      "fuelLevel": 8
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2028-04-04",
+      "insuranceExpiry": "2027-08-01"
+    },
+    "preferences": ["coffee", "map"],
+    "schedule": [1, 2, 4],
+    "appearanceChance": 0.58,
+    "history": "Чинит часы в деревнях, но не помнит, где находится его мастерская.",
+    "storyFeatures": ["Говорит, что его часы идут на семь минут раньше, чем все остальные"],
+    "behaviorProfile": "Unusual",
+    "openingLine": "Ну что смотришь? Заправляй уже, у меня не весь вечер.",
+    "answers": {
+      "name": "Олег. Записал? Тогда не переспрашивай.",
+      "origin": "Оттуда, где часы показывают нормальное время.",
+      "destination": "Куда-нибудь, где вопросы не задают.",
+      "owner": "Машина моя, а вот часы — нет.",
+      "vehicle": "Оранжевый «Москвич». Номер? Сам прочитай."
+    }
+  },
+  {
+    "id": "npc_strange_tamara",
+    "visitorType": "strange",
+    "name": "Тамара Жукова",
+    "age": 63,
+    "residence": "Сосновка",
+    "profession": "Собирательница трав",
+    "personality": "Вспыльчивая, тревожная, отвечает невпопад",
+    "appearance": "Пальто застёгнуто задом наперёд, на шее несколько шарфов; от неё пахнет мокрой землёй.",
+    "vehicle": {
+      "make": "ZAZ",
+      "model": "Chance",
+      "color": "Синий",
+      "plate": "Т18 ЕК 24",
+      "fuelType": "petrol",
+      "tankCapacity": 48,
+      "fuelLevel": 10
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2027-05-21",
+      "insuranceExpiry": "2027-11-02"
+    },
+    "preferences": ["water", "snack"],
+    "schedule": [2, 3, 5],
+    "appearanceChance": 0.53,
+    "history": "Собирает растения у старого тракта и уверяет, что некоторые из них цветут только ночью.",
+    "storyFeatures": ["Однажды оставила у кассы список трав, которых нет ни в одном справочнике"],
+    "behaviorProfile": "Nervous",
+    "openingLine": "Только не стой за мной. Я всё равно слышу шаги.",
+    "answers": {
+      "name": "Тамара. А вы точно меня уже спрашивали?",
+      "origin": "Из Сосновки, но сегодня дорога была совсем другая.",
+      "destination": "Домой. Если он ещё на месте.",
+      "owner": "Моя машина. Она меня слушается лучше людей.",
+      "vehicle": "Синий автомобиль. Не смотрите на него долго."
+    }
+  },
+  {
+    "id": "npc_strange_boris",
+    "visitorType": "strange",
+    "name": "Борис Климов",
+    "age": 46,
+    "residence": "Дубровка",
+    "profession": "Радиомонтажник",
+    "personality": "Грубый, подозрительно прислушивается к тишине",
+    "appearance": "Нарядный костюм не по размеру, поверх него старый дождевик; в кармане мигает радиоприёмник.",
+    "vehicle": {
+      "make": "Skoda",
+      "model": "Felicia",
+      "color": "Серебристый",
+      "plate": "Б04 РС 27",
+      "fuelType": "diesel",
+      "tankCapacity": 52,
+      "fuelLevel": 14
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2029-09-15",
+      "insuranceExpiry": "2027-04-26"
+    },
+    "preferences": ["coffee", "bandage"],
+    "schedule": [1, 3, 4],
+    "appearanceChance": 0.57,
+    "history": "Ремонтирует радиоприёмники и иногда ловит передачи на частотах, которых нет в списке.",
+    "storyFeatures": ["Утверждает, что ночью радио передаёт прогноз погоды на следующий день"],
+    "behaviorProfile": "Suspicious",
+    "openingLine": "Тише. Слышишь? Ладно, неважно. Просто заправь.",
+    "answers": {
+      "name": "Борис. Хотя в эфире называли другое имя.",
+      "origin": "Из Дубровки. Приёмник подтвердит.",
+      "destination": "Туда, где сигнал не пропадает.",
+      "owner": "В документах всё написано, если они не поменялись.",
+      "vehicle": "Серая Skoda, номер Б04 РС 27."
+    }
+  },
+  {
+    "id": "npc_strange_irina",
+    "visitorType": "strange",
+    "name": "Ирина Савельева",
+    "age": 28,
+    "residence": "Каменка",
+    "profession": "Актриса районного театра",
+    "personality": "Раздражительная, слишком старательно изображает спокойствие",
+    "appearance": "Праздничное платье под тяжёлой рабочей курткой, грим размазан дождём; улыбка быстро исчезает.",
+    "vehicle": {
+      "make": "Renault",
+      "model": "Logan",
+      "color": "Красный",
+      "plate": "И77 НВ 24",
+      "fuelType": "petrol",
+      "tankCapacity": 50,
+      "fuelLevel": 11
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2030-01-30",
+      "insuranceExpiry": "2027-12-19"
+    },
+    "preferences": ["water", "coffee"],
+    "schedule": [2, 4, 5],
+    "appearanceChance": 0.6,
+    "history": "Выступает в небольшом театре и репетирует роли даже в поездках.",
+    "storyFeatures": ["Иногда говорит с пустым задним сиденьем, будто там сидит зритель"],
+    "behaviorProfile": "Unusual",
+    "openingLine": "Улыбнись, оператор. Нет, не тебе сказала.",
+    "answers": {
+      "name": "Ирина. Это моё настоящее имя, если тебе важно.",
+      "origin": "Из Каменки. Спектакль закончился поздно.",
+      "destination": "Туда, где меня ждут аплодисменты.",
+      "owner": "Автомобиль мой, роль пассажира сегодня свободна.",
+      "vehicle": "Красный Logan. Остальное в сценарии."
+    }
+  },
+  {
+    "id": "npc_strange_stepan",
+    "visitorType": "strange",
+    "name": "Степан Круглов",
+    "age": 58,
+    "residence": "Северный кордон",
+    "profession": "Почтальон на пенсии",
+    "personality": "Ворчливый, тревожится из-за каждой мелочи",
+    "appearance": "Старый форменный китель с чужими нашивками, валенки разного размера; нервно теребит пустую сумку.",
+    "vehicle": {
+      "make": "Lada",
+      "model": "Granta",
+      "color": "Белый",
+      "plate": "С63 КУ 27",
+      "fuelType": "petrol",
+      "tankCapacity": 50,
+      "fuelLevel": 6
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2027-07-07",
+      "insuranceExpiry": "2027-10-30"
+    },
+    "preferences": ["map", "snack"],
+    "schedule": [1, 2, 5],
+    "appearanceChance": 0.52,
+    "history": "После выхода на пенсию продолжает ездить по адресам, которые помнит по старым письмам.",
+    "storyFeatures": ["Уверяет, что в сумке лежит письмо, хотя сумка каждый раз оказывается пустой"],
+    "behaviorProfile": "Nervous",
+    "openingLine": "Долго не держи дверь открытой. Сквозняк всё перепутает.",
+    "answers": {
+      "name": "Степан Круглов. Это написано на конверте.",
+      "origin": "С Северного кордона, если указатель не врёт.",
+      "destination": "Куда письмо велит. Письма нет? Значит, домой.",
+      "owner": "Автомобиль мой. Сумка тоже, но она пустая.",
+      "vehicle": "Белая Granta. Номер я помню, но сейчас не скажу."
+    }
   }
 ]

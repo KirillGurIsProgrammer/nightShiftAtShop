@@ -2,6 +2,12 @@ import { GameContext } from './GameContext';
 import type { IdentityDocument } from '../../entities/Document';
 import { getVisitCompletionBlocker } from '../../systems/npc/VisitManager';
 import { calculateDecisionPoints, calculateServicePoints } from '../../systems/score/ScoreRules';
+import {
+  BULLETS_PER_NIGHT,
+  KILLER_APPROVAL_PENALTY_POINTS,
+  MAX_KILLER_VISITS_PER_NIGHT,
+  calculateShotPoints,
+} from '../../systems/score/WeaponRules';
 
 const MIN_VISITOR_SPAWN_DELAY = 12;
 const MAX_VISITOR_SPAWN_DELAY = 25;
@@ -14,16 +20,18 @@ export abstract class GameVisitWorkflow extends GameContext {
     const definition = night === 1 ? this.nightManager.getNight() : this.nightManager.createNight(night);
     this.state.shift.night = definition.night;
     this.state.shift.shiftMinutes = definition.startMinutes;
-    this.nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0, score: 0 };
+    this.nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0, score: 0, shots: 0, killersCaught: 0, killersMissed: 0, innocentShots: 0, killersAppeared: 0 };
     this.nextNightStarted = false;
     this.nightCompleted = false;
     this.spawnElapsedSeconds = 0;
     this.nextSpawnTime = this.getRandomSpawnDelay();
+    this.bulletsRemaining = BULLETS_PER_NIGHT;
+    this.ui.hud.ammo = this.bulletsRemaining;
 
     const rules = this.ruleManager.generate(definition.night, this.seed);
     this.ui.notices = rules.map((rule) => ({ title: rule.title, text: rule.description }));
 
-    this.nightQueue = this.npc.createRandomizedQueue(definition.visitorTarget);
+    this.nightQueue = this.npc.createRandomizedQueue(definition.visitorTarget, Math.random, MAX_KILLER_VISITS_PER_NIGHT);
 
     this.impostorIds.clear();
     const impostorIndex = Math.abs(this.seed + definition.night * 5) % this.nightQueue.length;
@@ -33,10 +41,48 @@ export abstract class GameVisitWorkflow extends GameContext {
     if (firstId) this.setupVisitor(firstId);
   }
 
+  protected shootVisitor(): void {
+    if (this.visitResolved || this.bulletsRemaining <= 0) return;
+    const record = this.npc.getRecord(this.visitorId);
+    if (!record) return;
+
+    this.bulletsRemaining -= 1;
+    this.ui.hud.ammo = this.bulletsRemaining;
+    this.visitResolved = true;
+    this.visitTimerRunning = false;
+    this.visitCompleted = true;
+    this.visitManager.completeInspection(this.visit);
+    this.visitManager.makeDecision(this.visit, false, 'Посетитель застрелен');
+    this.visitManager.completePayment(this.visit);
+
+    const isKiller = record.visitorType === 'killer';
+    const points = calculateShotPoints(isKiller);
+    this.addScore(points);
+    this.nightStats.score += points;
+    this.nightStats.shots += 1;
+
+    if (isKiller) {
+      this.nightStats.correct += 1;
+      this.nightStats.killersCaught += 1;
+      this.journal.push(`Опасный посетитель ${record.name} остановлен.`);
+      this.events.emit('ui.tooltip', { text: `Опасный посетитель ${record.name} остановлен. +${points} очков`, visible: true });
+    } else {
+      this.nightStats.wrong += 1;
+      this.nightStats.innocentShots += 1;
+      this.economy.adjustReputation(-5);
+      this.npc.adjustRelationship(record.id, -10);
+      this.journal.push(`Посетитель ${record.name} оказался не маньяком.`);
+      this.events.emit('ui.tooltip', { text: `Ошибка: ${record.name} не был маньяком. ${points} очков`, visible: true });
+    }
+
+    this.nextVisitor(false);
+  }
+
   protected setupVisitor(id: string): void {
     const record = this.npc.getRecord(id);
     if (!record) return;
     this.nightStats.visitors += 1;
+    if (record.visitorType === 'killer') this.nightStats.killersAppeared += 1;
     this.visitorId = id;
     this.visitElapsedSeconds = 0;
     this.visitTimerRunning = false;
@@ -89,6 +135,8 @@ export abstract class GameVisitWorkflow extends GameContext {
             `Профессия: ${record.profession}`,
             `Автомобиль: ${record.vehicle.make} ${record.vehicle.model}, ${record.vehicle.color}`,
             `Госномер: ${record.vehicle.plate}`,
+            `Внешний вид: ${record.appearance}`,
+            `Манера общения: ${record.personality}`,
             `Топливо: ${record.vehicle.fuelType === 'diesel' ? 'дизель' : 'бензин'}`,
           ],
         },
@@ -113,7 +161,18 @@ export abstract class GameVisitWorkflow extends GameContext {
           ...(document.restrictions?.length ? [`Ограничения: ${document.restrictions.join(', ')}`] : []),
         ],
       })),
-      actions: [{ label: 'Разрешить', action: 'approve' }, { label: 'Отказать', action: 'refuse', danger: true }, { label: 'Назад', action: 'back' }],
+      actions: [
+        { label: 'Разрешить заправку', action: 'approve' },
+        { label: 'Отказать', action: 'refuse', danger: true },
+        {
+          label: `Застрелить · патронов: ${this.bulletsRemaining}`,
+          action: 'shoot',
+          danger: true,
+          disabled: this.bulletsRemaining <= 0,
+          disabledReason: 'Патроны закончились до следующей смены.',
+        },
+        { label: 'Назад', action: 'back' },
+      ],
     });
   }
 
@@ -121,6 +180,25 @@ export abstract class GameVisitWorkflow extends GameContext {
     if (this.visitResolved) return;
     const record = this.npc.getRecord(this.visitorId);
     if (!record) return;
+    if (decision === 'approve' && record.visitorType === 'killer') {
+      this.visitResolved = true;
+      this.visitManager.completeInspection(this.visit);
+      this.visitManager.makeDecision(this.visit, true);
+      this.visitManager.completePayment(this.visit);
+      this.addScore(KILLER_APPROVAL_PENALTY_POINTS);
+      this.nightStats.score += KILLER_APPROVAL_PENALTY_POINTS;
+      this.nightStats.wrong += 1;
+      this.nightStats.killersMissed += 1;
+      this.economy.adjustReputation(-10);
+      this.journal.push(`${record.name} был допущен и устроил нападение на станции, после чего скрылся.`);
+      this.events.emit('ui.tooltip', { text: `${record.name} воспользовался разрешением и устроил нападение на станции.`, visible: true });
+      this.state.setActivity('Посетитель допущен — последствия на станции');
+      this.visitCompleted = true;
+      this.visitTimerRunning = false;
+      this.nextVisitor();
+      return;
+    }
+
     const result = this.inspection.evaluate(record, this.getDocuments(), decision);
     this.visitResolved = true;
     this.visitManager.completeInspection(this.visit);
@@ -172,8 +250,8 @@ export abstract class GameVisitWorkflow extends GameContext {
     this.nextVisitor();
   }
 
-  protected nextVisitor(): void {
-    this.npc.consumeFuelForTravel(this.visitorId);
+  protected nextVisitor(consumeFuel = true): void {
+    if (consumeFuel) this.npc.consumeFuelForTravel(this.visitorId);
     this.seed += 1;
     const nextVisitorIsExpected = !this.nightManager.isEndRequested() && this.nightQueue.length > 0;
     this.events.emit('visitor.departed', { nextVisitor: nextVisitorIsExpected });
@@ -216,7 +294,9 @@ export abstract class GameVisitWorkflow extends GameContext {
     this.nextSpawnTime = this.getRandomSpawnDelay();
 
     const previousVisitorId = this.nightQueue.at(-1) ?? this.visitorId;
-    const visitor = this.npc.selectRandomVisitor(previousVisitorId);
+    const queuedKillers = this.nightQueue.filter((id) => this.npc.getRecord(id)?.visitorType === 'killer').length;
+    const canSpawnKiller = this.nightStats.killersAppeared + queuedKillers < MAX_KILLER_VISITS_PER_NIGHT;
+    const visitor = this.npc.selectRandomVisitor(previousVisitorId, canSpawnKiller);
     this.nightQueue.push(visitor.id);
 
     if (this.visitCompleted) this.startNextQueuedVisitor();

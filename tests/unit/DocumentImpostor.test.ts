@@ -8,7 +8,7 @@ const npc: NPCRecord = {
   id: 'test-npc', name: 'Тестовый Клиент', age: 40, residence: 'Тестово', profession: 'Тест', personality: 'Спокойный', appearance: 'Куртка',
   vehicle: { make: 'Volga', model: '3110', color: 'Бордовый', plate: 'А100АА27', fuelType: 'petrol', tankCapacity: 55, fuelLevel: 10 },
   documents: { licenseCategory: 'B', licenseExpiry: '2028-01-01', insuranceExpiry: '2028-01-01' }, preferences: [], schedule: [1], appearanceChance: 1,
-  history: 'Тестовая история', storyFeatures: [], behaviorProfile: 'Normal',
+  history: 'Тестовая история', storyFeatures: [], behaviorProfile: 'Normal', visitorType: 'ordinary',
 };
 
 describe('Document and impostor generation', () => {

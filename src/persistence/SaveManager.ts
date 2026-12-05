@@ -5,6 +5,7 @@ export interface SaveDocument {
   shiftMinutes: number;
   money: number;
   totalScore?: number;
+  ammoRemaining?: number;
   npcStates: unknown[];
   activeVisit?: unknown;
   dialogueNodeId?: string;

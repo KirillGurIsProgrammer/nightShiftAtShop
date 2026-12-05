@@ -73,6 +73,7 @@ function setFullscreen(event: Event): void {
           <time>{{ ui.horrorHudCorruption.time || ui.hud.time }}</time>
           <span>{{ ui.hud.money.toLocaleString('ru-RU') }} ₽</span>
           <span>{{ ui.hud.score.toLocaleString('ru-RU') }} очков</span>
+          <span>ПАТРОНЫ {{ ui.hud.ammo }}/2</span>
         </section>
         <section class="activity-panel">{{ ui.horrorHudCorruption.activity || ui.hud.activity }}</section>
       </div>

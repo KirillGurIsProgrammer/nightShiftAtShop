@@ -6,7 +6,7 @@ import type { IdentityDocument } from '../../src/entities/Document';
 const npc: NPCRecord = {
   id: 'test', name: 'Тестовый Клиент', age: 40, residence: 'Тестово', profession: 'Тест', personality: 'Normal', appearance: 'Куртка',
   vehicle: { make: 'Volga', model: '3110', color: 'Blue', plate: 'А100АА', fuelType: 'petrol', tankCapacity: 55, fuelLevel: 10 },
-  documents: { licenseCategory: 'B', licenseExpiry: '2028-01-01', insuranceExpiry: '2028-01-01' }, preferences: [], schedule: [1], appearanceChance: 1, history: '', storyFeatures: [], behaviorProfile: 'Normal',
+  documents: { licenseCategory: 'B', licenseExpiry: '2028-01-01', insuranceExpiry: '2028-01-01' }, preferences: [], schedule: [1], appearanceChance: 1, history: '', storyFeatures: [], behaviorProfile: 'Normal', visitorType: 'ordinary',
 };
 
 const documents: IdentityDocument[] = [

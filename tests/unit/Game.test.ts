@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../../src/core/EventBus';
 import { Game } from '../../src/core/Game';
 import { GameState } from '../../src/core/GameState';
@@ -6,15 +6,23 @@ import { FIX_NIGHT_COST, START_VALUE } from '../../src/systems/score/ScoreRules'
 import { createGameUIState } from '../../src/ui/MenuState';
 
 function completeCashStepsWithoutDialogue(ui: ReturnType<typeof createGameUIState>): void {
-  ui.onAction('open-panel', 'database');
-  ui.onAction('documents');
-  ui.onAction('approve');
+  approveNextOrdinaryVisitor(ui);
   ui.onAction('cash');
 
   const item = ui.menu?.entries?.[0];
   if (item) ui.onAction('cash-select-item', item.id);
   ui.onAction('cash-fuel');
   ui.onAction('cash-sell');
+}
+
+function approveNextOrdinaryVisitor(ui: ReturnType<typeof createGameUIState>): void {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    ui.onAction('open-panel', 'database');
+    ui.onAction('documents');
+    ui.onAction('approve');
+    if (ui.menu?.actions?.some((action) => action.action === 'fuel')) return;
+  }
+  throw new Error('No ordinary visitor was available for the test');
 }
 
 describe('Game visitor workflow', () => {
@@ -48,7 +56,7 @@ describe('Game visitor workflow', () => {
     expect(requestDocuments).toBeDefined();
     if (!requestDocuments) return;
     ui.onDialogueChoice(requestDocuments);
-    ui.onAction('approve');
+    approveNextOrdinaryVisitor(ui);
     ui.onAction('cash');
 
     const firstItem = ui.menu?.entries?.[0];
@@ -175,5 +183,109 @@ describe('Game visitor workflow', () => {
     expect(ui.computerOpen).toBe(false);
     expect(ui.dialogue.open).toBe(false);
     expect(nextVisitor).toBe(true);
+  });
+
+  it('starts each night with two bullets and prevents shooting after they are used', () => {
+    const ui = createGameUIState();
+    const game = new Game(new GameState(), new EventBus(), ui);
+
+    expect(ui.hud.ammo).toBe(2);
+    for (let shot = 0; shot < 2; shot += 1) {
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      expect(ui.menu?.actions?.find((action) => action.action === 'shoot')?.disabled).toBe(false);
+      ui.onAction('shoot');
+    }
+
+    expect(ui.hud.ammo).toBe(0);
+    ui.onAction('open-panel', 'database');
+    ui.onAction('documents');
+    expect(ui.menu?.actions?.find((action) => action.action === 'shoot')?.disabled).toBe(true);
+    ui.onAction('shoot');
+    expect(ui.hud.ammo).toBe(0);
+
+    ui.onAction('next-night');
+    expect(ui.hud.ammo).toBe(2);
+    game.update(0);
+  });
+
+  it('shows both refusal and shooting actions on the document screen', () => {
+    const ui = createGameUIState();
+    new Game(new GameState(), new EventBus(), ui);
+
+    ui.onAction('open-panel', 'database');
+    ui.onAction('documents');
+
+    expect(ui.menu?.actions?.some((action) => action.action === 'refuse' && action.label === 'Отказать')).toBe(true);
+    expect(ui.menu?.actions?.some((action) => action.action === 'shoot')).toBe(true);
+  });
+
+  it('awards bonus points for shooting a maniac', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.077);
+    try {
+      const ui = createGameUIState();
+      const events = new EventBus();
+      new Game(new GameState(), events, ui);
+
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('shoot');
+
+      expect(ui.hud.score).toBe(250);
+      expect(ui.hud.ammo).toBe(1);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('penalizes shooting a strange visitor', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.0556);
+    try {
+      const ui = createGameUIState();
+      const events = new EventBus();
+      new Game(new GameState(), events, ui);
+
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('shoot');
+
+      expect(ui.hud.score).toBe(-150);
+      expect(ui.hud.ammo).toBe(1);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('penalizes allowing a maniac to fuel', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.077);
+    try {
+      const ui = createGameUIState();
+      const events = new EventBus();
+      new Game(new GameState(), events, ui);
+
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('approve');
+
+      expect(ui.hud.score).toBe(-200);
+      expect(ui.hud.ammo).toBe(2);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('uses the special greeting and answers for a maniac', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.077);
+    try {
+      const ui = createGameUIState();
+      new Game(new GameState(), new EventBus(), ui);
+
+      ui.onAction('dialogue');
+      expect(ui.dialogue.text).toContain('Не стой у окна');
+      ui.onAction('ask-visitor', 'name');
+      expect(ui.menu?.cards?.[0]?.details.some((detail) => detail.includes('В документах написано.'))).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
   });
 });
