@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus } from '../../src/core/EventBus';
+import { Game } from '../../src/core/Game';
+import { GameState } from '../../src/core/GameState';
+import { createGameUIState } from '../../src/ui/MenuState';
+
+function completeCashStepsWithoutDialogue(ui: ReturnType<typeof createGameUIState>): void {
+  ui.onAction('open-panel', 'database');
+  ui.onAction('documents');
+  ui.onAction('approve');
+  ui.onAction('cash');
+
+  const item = ui.menu?.entries?.[0];
+  if (item) ui.onAction('cash-select-item', item.id);
+  ui.onAction('cash-fuel');
+  ui.onAction('cash-sell');
+}
+
+describe('Game visitor workflow', () => {
+  it('shows database details, visitor answers, and documents together', () => {
+    const ui = createGameUIState();
+    const game = new Game(new GameState(), new EventBus(), ui);
+
+    game.startDialogue();
+    const askDestination = ui.dialogue.choices.find((choice) => choice.nextNodeId === 'destination');
+    expect(askDestination).toBeDefined();
+    if (!askDestination) return;
+    ui.onDialogueChoice(askDestination);
+
+    const requestDocuments = ui.dialogue.choices.find((choice) => choice.nextNodeId === 'documents');
+    expect(requestDocuments).toBeDefined();
+    if (!requestDocuments) return;
+    ui.onDialogueChoice(requestDocuments);
+
+    expect(ui.menu?.page).toBe('documents');
+    expect(ui.menu?.cards?.map((card) => card.title)).toEqual(['ДАННЫЕ БАЗЫ', 'ОТВЕТЫ ПОСЕТИТЕЛЯ']);
+    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.includes('До Сосновки'))).toBe(true);
+    expect(ui.menu?.documents?.length).toBeGreaterThan(0);
+  });
+
+  it('confirms fueling before item sale and reports the sold item', () => {
+    const ui = createGameUIState();
+    const game = new Game(new GameState(), new EventBus(), ui);
+    game.startDialogue();
+
+    const requestDocuments = ui.dialogue.choices.find((choice) => choice.nextNodeId === 'documents');
+    expect(requestDocuments).toBeDefined();
+    if (!requestDocuments) return;
+    ui.onDialogueChoice(requestDocuments);
+    ui.onAction('approve');
+    ui.onAction('cash');
+
+    const firstItem = ui.menu?.entries?.[0];
+    if (firstItem) ui.onAction('cash-select-item', firstItem.id);
+    ui.onAction('cash-fuel');
+
+    expect(ui.menu?.page).toBe('cash');
+    expect(ui.menu?.cards?.[0]?.title).toContain('ЗАПРАВКА ЗАВЕРШЕНА');
+    expect(ui.menu?.actions?.some((action) => action.action === 'cash-fuel')).toBe(false);
+    expect(ui.menu?.actions?.find((action) => action.action === 'cash-sell')?.disabled).toBe(false);
+
+    ui.onAction('cash-sell');
+
+    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.startsWith('Продано:'))).toBe(true);
+    expect(ui.menu?.actions?.find((action) => action.action === 'complete')?.disabled).toBe(false);
+  });
+
+  it('allows completion when documents were checked without dialogue choices', () => {
+    const ui = createGameUIState();
+    const state = new GameState();
+    new Game(state, new EventBus(), ui);
+    completeCashStepsWithoutDialogue(ui);
+
+    expect(ui.menu?.actions?.find((action) => action.action === 'complete')?.disabled).toBe(false);
+    ui.onAction('complete');
+    expect(ui.menu).toBeNull();
+    expect(state.shift.activeActivity).toBe('Посетитель у окна — ожидает внимания');
+  });
+
+  it('finishes the active visit before showing the night report and counts actual visitors', () => {
+    const ui = createGameUIState();
+    const state = new GameState();
+    const game = new Game(state, new EventBus(), ui);
+    completeCashStepsWithoutDialogue(ui);
+
+    state.advanceTime(1400);
+    game.update(0);
+    expect(ui.menu?.page).toBe('cash');
+
+    ui.onAction('complete');
+    expect(ui.menu?.page).toBe('night-report');
+    expect(ui.menu?.rows?.find((row) => row.label === 'Клиентов принято')?.value).toBe(1);
+    expect(ui.menu?.rows?.find((row) => row.label === 'Обслужено')?.value).toBe(1);
+  });
+
+  it('immediately closes a refused visit and signals the next arrival', () => {
+    const ui = createGameUIState();
+    const events = new EventBus();
+    new Game(new GameState(), events, ui);
+
+    let nextVisitor = false;
+    events.on<{ nextVisitor: boolean }>('visitor.departed', ({ nextVisitor: hasNextVisitor }) => {
+      nextVisitor = hasNextVisitor;
+    });
+
+    ui.onAction('open-panel', 'database');
+    ui.onAction('documents');
+    ui.onAction('refuse');
+
+    expect(ui.menu).toBeNull();
+    expect(ui.computerOpen).toBe(false);
+    expect(ui.dialogue.open).toBe(false);
+    expect(nextVisitor).toBe(true);
+  });
+});
