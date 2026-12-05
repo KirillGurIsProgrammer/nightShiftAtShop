@@ -13,6 +13,14 @@ export class NPCManager {
     return this.records.map((npc) => ({ ...npc, vehicle: { ...npc.vehicle }, documents: { ...npc.documents } }));
   }
 
+  selectRandomVisitor(previousVisitorId = ''): NPCRecord {
+    const candidates = this.records.filter((npc) => npc.id !== previousVisitorId);
+    const pool = candidates.length > 0 ? candidates : this.records;
+    const visitor = pool[Math.floor(Math.random() * pool.length)];
+    if (!visitor) throw new Error('Нет доступных NPC');
+    return visitor;
+  }
+
   createRandomizedQueue(count: number, random: () => number = Math.random): string[] {
     const queue: string[] = [];
 

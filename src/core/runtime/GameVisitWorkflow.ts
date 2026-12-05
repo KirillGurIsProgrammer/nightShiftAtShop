@@ -1,15 +1,24 @@
 import { GameContext } from './GameContext';
 import type { IdentityDocument } from '../../entities/Document';
 import { getVisitCompletionBlocker } from '../../systems/npc/VisitManager';
+import { calculateDecisionPoints, calculateServicePoints } from '../../systems/score/ScoreRules';
+
+const MIN_VISITOR_SPAWN_DELAY = 12;
+const MAX_VISITOR_SPAWN_DELAY = 25;
 
 export abstract class GameVisitWorkflow extends GameContext {
+  private nextSpawnTime = 0;
+  private spawnElapsedSeconds = 0;
 
   protected initializeNight(night: number): void {
     const definition = night === 1 ? this.nightManager.getNight() : this.nightManager.createNight(night);
     this.state.shift.night = definition.night;
     this.state.shift.shiftMinutes = definition.startMinutes;
-    this.nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0 };
+    this.nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0, score: 0 };
     this.nextNightStarted = false;
+    this.nightCompleted = false;
+    this.spawnElapsedSeconds = 0;
+    this.nextSpawnTime = this.getRandomSpawnDelay();
 
     const rules = this.ruleManager.generate(definition.night, this.seed);
     this.ui.notices = rules.map((rule) => ({ title: rule.title, text: rule.description }));
@@ -29,6 +38,9 @@ export abstract class GameVisitWorkflow extends GameContext {
     if (!record) return;
     this.nightStats.visitors += 1;
     this.visitorId = id;
+    this.visitElapsedSeconds = 0;
+    this.visitTimerRunning = false;
+    this.visitCompleted = false;
     this.visitResolved = false;
     this.dialogueNodeId = 'greeting';
     this.dialogueRuntime = null;
@@ -112,6 +124,9 @@ export abstract class GameVisitWorkflow extends GameContext {
     const result = this.inspection.evaluate(record, this.getDocuments(), decision);
     this.visitResolved = true;
     this.visitManager.completeInspection(this.visit);
+    const decisionPoints = calculateDecisionPoints(result.correct);
+    this.addScore(decisionPoints);
+    this.nightStats.score += decisionPoints;
 
     if (result.correct) {
       this.nightStats.correct += 1;
@@ -147,6 +162,11 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.setTitle('ВИЗИТ НЕ ЗАВЕРШЁН', { page: 'result', message: blocker ?? 'Не удалось завершить визит. Проверьте обязательные этапы обслуживания.' });
       return;
     }
+    this.visitCompleted = true;
+    this.visitTimerRunning = false;
+    const servicePoints = calculateServicePoints(this.visitElapsedSeconds);
+    this.addScore(servicePoints);
+    this.nightStats.score += servicePoints;
     if (this.visit.progress.serviceAuthorized) this.nightStats.served += 1;
     else this.nightStats.refused += 1;
     this.nextVisitor();
@@ -159,9 +179,17 @@ export abstract class GameVisitWorkflow extends GameContext {
     this.events.emit('visitor.departed', { nextVisitor: nextVisitorIsExpected });
     if (!nextVisitorIsExpected) {
       this.nightQueue = [];
-      this.renderNightReport();
+      this.closeComputer();
+      this.ui.menu = null;
+      this.ui.dialogue.open = false;
+      if (this.nightManager.isEndRequested()) {
+        this.finishNightIfReady();
+      } else {
+        this.state.setActivity('Ожидание окончания смены в 06:00');
+      }
       return;
     }
+
     const nextId = this.nightQueue.shift();
     if (nextId) {
       this.setupVisitor(nextId);
@@ -171,6 +199,44 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.events.emit('attention.mode', { mode: 'visitor' });
       this.state.setActivity('Посетитель у окна — ожидает внимания');
     }
+  }
+
+  public startVisitTimer(): void {
+    this.visitElapsedSeconds = 0;
+    this.visitTimerRunning = true;
+  }
+
+  protected updateVisitorQueue(deltaSeconds: number): void {
+    if (this.nightManager.isEndRequested()) return;
+
+    this.spawnElapsedSeconds += deltaSeconds;
+    if (this.spawnElapsedSeconds < this.nextSpawnTime) return;
+
+    this.spawnElapsedSeconds = 0;
+    this.nextSpawnTime = this.getRandomSpawnDelay();
+
+    const previousVisitorId = this.nightQueue.at(-1) ?? this.visitorId;
+    const visitor = this.npc.selectRandomVisitor(previousVisitorId);
+    this.nightQueue.push(visitor.id);
+
+    if (this.visitCompleted) this.startNextQueuedVisitor();
+  }
+
+  private startNextQueuedVisitor(): void {
+    const visitorId = this.nightQueue.shift();
+    if (!visitorId) return;
+
+    this.setupVisitor(visitorId);
+    this.closeComputer();
+    this.ui.menu = null;
+    this.ui.dialogue.open = false;
+    this.events.emit('visitor.arrived', { npcId: visitorId });
+    this.events.emit('attention.mode', { mode: 'visitor' });
+  }
+
+  private getRandomSpawnDelay(): number {
+    return MIN_VISITOR_SPAWN_DELAY
+      + Math.random() * (MAX_VISITOR_SPAWN_DELAY - MIN_VISITOR_SPAWN_DELAY);
   }
 
   protected renderVisitors(): void {

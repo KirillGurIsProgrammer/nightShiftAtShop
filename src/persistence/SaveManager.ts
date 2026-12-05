@@ -4,6 +4,7 @@ export interface SaveDocument {
   night: number;
   shiftMinutes: number;
   money: number;
+  totalScore?: number;
   npcStates: unknown[];
   activeVisit?: unknown;
   dialogueNodeId?: string;

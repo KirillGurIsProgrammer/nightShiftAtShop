@@ -32,6 +32,12 @@ export class Game extends GameNightWorkflow {
   }
 
   update(deltaSeconds: number): void {
+    if (this.nightCompleted) return;
+
+    if (this.visitTimerRunning && !this.visitCompleted) {
+      this.visitElapsedSeconds += deltaSeconds;
+    }
+
     this.horrorDirector.update(deltaSeconds);
     const expired = this.eventDirector.update(deltaSeconds);
     expired.forEach((id) => this.journal.push(`Событие завершено: ${id}`));
@@ -46,6 +52,8 @@ export class Game extends GameNightWorkflow {
       this.nightManager.requestEnd();
       this.state.setActivity('Смена закончилась — завершите текущий визит');
     }
+    this.updateVisitorQueue(deltaSeconds);
+    if (this.nightManager.isEndRequested()) this.finishNightIfReady();
   }
 
   setFocusTarget(target: HorrorFocusTarget): void {

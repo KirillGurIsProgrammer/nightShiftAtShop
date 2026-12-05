@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '../../src/core/EventBus';
 import { Game } from '../../src/core/Game';
 import { GameState } from '../../src/core/GameState';
+import { FIX_NIGHT_COST, START_VALUE } from '../../src/systems/score/ScoreRules';
 import { createGameUIState } from '../../src/ui/MenuState';
 
 function completeCashStepsWithoutDialogue(ui: ReturnType<typeof createGameUIState>): void {
@@ -81,16 +82,79 @@ describe('Game visitor workflow', () => {
     const ui = createGameUIState();
     const state = new GameState();
     const game = new Game(state, new EventBus(), ui);
+    game.startVisitTimer();
+    game.update(3.9);
     completeCashStepsWithoutDialogue(ui);
 
     state.advanceTime(1400);
     game.update(0);
     expect(ui.menu?.page).toBe('cash');
 
+    const scoreBeforeCompletion = ui.hud.score;
     ui.onAction('complete');
     expect(ui.menu?.page).toBe('night-report');
     expect(ui.menu?.rows?.find((row) => row.label === 'Клиентов принято')?.value).toBe(1);
     expect(ui.menu?.rows?.find((row) => row.label === 'Обслужено')?.value).toBe(1);
+    expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
+    expect(ui.hud.score).toBeGreaterThan(0);
+    expect(ui.hud.score - scoreBeforeCompletion).toBe(START_VALUE - 3 * 2 + FIX_NIGHT_COST);
+  });
+
+  it('waits until 06:00 to award the night bonus after all visitors leave', () => {
+    const ui = createGameUIState();
+    const state = new GameState();
+    const game = new Game(state, new EventBus(), ui);
+
+    for (let visitor = 0; visitor < 3; visitor += 1) {
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('refuse');
+    }
+
+    expect(ui.menu).toBeNull();
+    expect(state.shift.shiftMinutes).toBe(22 * 60);
+
+    state.advanceTime(1400);
+    game.update(0);
+
+    expect(ui.menu?.page).toBe('night-report');
+    expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
+  });
+
+  it('adds new visitors while the night is active, including after the queue is empty', () => {
+    const ui = createGameUIState();
+    const state = new GameState();
+    const game = new Game(state, new EventBus(), ui);
+
+    for (let visitor = 0; visitor < 3; visitor += 1) {
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('refuse');
+    }
+
+    expect(state.shift.activeActivity).toBe('Ожидание окончания смены в 06:00');
+    game.update(11.99);
+    expect(state.shift.activeActivity).toBe('Ожидание окончания смены в 06:00');
+    game.update(13.01);
+    expect(state.shift.activeActivity).toBe('Посетитель у окна — ожидает внимания');
+  });
+
+  it('does not spawn another visitor after 06:00', () => {
+    const ui = createGameUIState();
+    const state = new GameState();
+    const game = new Game(state, new EventBus(), ui);
+
+    for (let visitor = 0; visitor < 3; visitor += 1) {
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('refuse');
+    }
+
+    state.advanceTime(1400);
+    game.update(25);
+
+    expect(ui.menu?.page).toBe('night-report');
+    expect(state.shift.shiftMinutes).toBe(30 * 60);
   });
 
   it('immediately closes a refused visit and signals the next arrival', () => {

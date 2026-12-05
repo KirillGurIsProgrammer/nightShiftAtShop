@@ -52,6 +52,16 @@ export abstract class GameContext {
 
   protected visitorId = '';
 
+  protected totalScore = 0;
+
+  protected visitElapsedSeconds = 0;
+
+  protected visitTimerRunning = false;
+
+  protected visitCompleted = true;
+
+  protected nightCompleted = false;
+
   protected visit!: Visit;
 
   protected documentSet: DocumentSet | null = null;
@@ -74,7 +84,7 @@ export abstract class GameContext {
 
   protected readonly impostorIds = new Set<string>();
 
-  protected nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0 };
+  protected nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0, score: 0 };
 
   protected nextNightStarted = false;
 
@@ -100,6 +110,12 @@ export abstract class GameContext {
     this.fuel = new FuelManager(pumps);
     this.shop = new ShopManager(itemData as ShopItem[]);
     this.horrorDirector = new HorrorDirector(events);
+    this.ui.hud.score = this.totalScore;
+  }
+
+  protected addScore(points: number): void {
+    this.totalScore += points;
+    this.ui.hud.score = this.totalScore;
   }
 
   public abstract update(deltaSeconds: number): void;
@@ -127,6 +143,7 @@ export abstract class GameContext {
   protected abstract sellSelectedItem(): void;
   protected abstract completeVisit(): void;
   protected abstract nextVisitor(): void;
+  protected abstract finishNightIfReady(): void;
   protected abstract renderVisitors(): void;
   protected abstract renderMessenger(): void;
   protected abstract renderNightReport(): void;
