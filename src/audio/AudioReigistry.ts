@@ -3,6 +3,7 @@ export const MUSIC_LIST: Record<string, string> = {
 };
 export const AMBIENT_LIST: Record<string, string> = {
     "wind1": "/audio/vind2.wav",
+    "wind2": "/audio/pUjnRN_u.wav",
     "danger": "/audio/sicksubscreams.WAV",
     "loud_wind": "/audio/pUjnRN_u.wav",
     "rain": "/audio/rain_urban.wav",

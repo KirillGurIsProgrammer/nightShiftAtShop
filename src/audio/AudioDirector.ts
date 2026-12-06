@@ -74,6 +74,27 @@ export class AudioDirector {
     events.on<{ mode: string }>('attention.mode', ({ mode }) => {
       if (mode === 'computer') this.audio.sfxPlay('computer-login');
     });
+
+    // ---------- Проклятие: накопление ошибок ----------
+    let wrongCount = 0;
+    events.on<{ count?: number }>('wrong-decision', ({ count }) => {
+      // Счётчик и AudioManager используют одну шкалу: 0–5 ошибок.
+      // Если count не передан, считаем это очередной новой ошибкой.
+      wrongCount = Math.max(0, Math.min(5, Math.floor(count ?? wrongCount + 1)));
+      this.audio.setCurseLevel(wrongCount);
+
+      // После 2 ошибок ветер меняется на более тревожный wind2.
+      if (wrongCount >= 2) {
+        this.audio.stopAmbient('wind1');
+        this.audio.startAmbient('wind2');
+      }
+
+      // С третьей ошибки добавляется постоянный тревожный эмбиент.
+      if (wrongCount >= 3) {
+        this.audio.stopAmbient('wind2');
+        this.audio.startAmbient('danger');
+      }
+    });
   }
 
   /**
