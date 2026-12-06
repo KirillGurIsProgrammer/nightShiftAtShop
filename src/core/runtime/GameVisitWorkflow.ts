@@ -57,6 +57,7 @@ export abstract class GameVisitWorkflow extends GameContext {
 
     const isKiller = record.visitorType === 'killer';
     const points = calculateShotPoints(isKiller);
+    this.events.emit('weapon.shot', { isKiller });
     this.addScore(points);
     this.nightStats.score += points;
     this.nightStats.shots += 1;
@@ -186,6 +187,7 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.visitManager.completeInspection(this.visit);
       this.visitManager.makeDecision(this.visit, true);
       this.visitManager.completePayment(this.visit);
+      this.events.emit('visit.impostorMissed', {});
       this.addScore(KILLER_APPROVAL_PENALTY_POINTS);
       this.nightStats.score += KILLER_APPROVAL_PENALTY_POINTS;
       this.nightStats.wrong += 1;

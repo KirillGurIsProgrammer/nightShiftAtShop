@@ -1,40 +1,64 @@
 # NIGHT SHIFT
 
-## Run the game
+Браузерный и Electron-фундамент психологической игры-симулятора ночной заправки.
 
-Install the root dependencies and start the Vite client:
+## Реализовано
 
-```sh
+- Ночная PixiJS-сцена заправки с дождём и интерактивными объектами.
+- HUD с ночью, игрой временем, балансом и активностью.
+- Data-driven база из 3 тестовых NPC и динамическое состояние визитов.
+- Диалоги с вариантами ответов и последствиями отношений.
+- Проверка лицензии, регистрации и страховки с ручным решением.
+- Пять колонок, совместимость топлива, запасы, расчёт стоимости и прерывания.
+- Магазин с остатками и продажами товаров.
+- Отдельные менеджеры экономики и событий.
+- Телефон, журнал смены и ручные заметки.
+- IndexedDB-сохранение и автоматическое восстановление.
+- Безопасная основа Electron с изолированным preload.
+
+## Требования
+
+- Node.js 22 LTS или новее
+- npm
+- Современный браузер с WebGL
+
+## Установка
+
+```bash
 npm install
+```
+
+## Запуск браузерной версии
+
+```bash
 npm run dev
 ```
 
-## Run the NestJS API and local PostgreSQL
+Откройте адрес, который покажет Vite (обычно `http://localhost:5173`).
 
-1. Install and start PostgreSQL locally. With Homebrew, for example:
+## Проверка проекта
 
-   ```sh
-   brew install postgresql@17
-   brew services start postgresql@17
-   ```
+```bash
+npm run test
+npm run lint
+npm run build
+```
 
-2. Create the database role and database. Use the same password in `DATABASE_URL`:
+## Electron
 
-   ```sql
-   CREATE ROLE nightshift LOGIN PASSWORD 'your-local-password';
-   CREATE DATABASE nightshift OWNER nightshift;
-   ```
+Сначала соберите браузерную версию, затем запустите оболочку:
 
-3. Copy `server/.env.example` to `server/.env`, set `JWT_SECRET` to a random value of at least 32 bytes, and set `DATABASE_URL` to the password used above.
-4. Install backend dependencies with `npm --prefix server install`.
-5. Run `npm run electron:dev`. It applies migrations, starts the API and opens the game in Electron. PostgreSQL must already be running.
+```bash
+npm run electron:dev
+npm run electron:build
+```
 
-For browser development, use `npm run dev:stack`; it applies migrations and starts the API with Vite. Older `*-local-db` command names remain aliases for compatibility.
+Electron использует отдельный `main` process, изолированный preload и отключённый Node.js integration в renderer. Игровая логика остаётся в веб-проекте и не зависит от Electron API.
 
-The local API defaults to `http://localhost:3000/api`; the client can be pointed to a different API with `VITE_API_BASE_URL`. For an online shared leaderboard, deploy the API and PostgreSQL, then build the client with the deployed API URL. Never commit `server/.env`.
+## Документация
 
-## Visitors and weapons
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [GAME_DESIGN.md](GAME_DESIGN.md)
+- [DEVELOPMENT.md](DEVELOPMENT.md)
 
-Characters are configured in [src/data/npcs/npcs.json](./src/data/npcs/npcs.json). A night can include up to two killers and other strange but harmless visitors; their appearance, opening lines, and answers help the player assess risk.
-
-The player gets two bullets per night. Shooting a killer awards 250 points, shooting another visitor deducts 150, and allowing a killer to fuel deducts 200. Weapon scoring is configured in [src/systems/score/WeaponRules.ts](./src/systems/score/WeaponRules.ts).
+Более подробное техническое задание находится в `techtask.txt`.

@@ -14,5 +14,6 @@ export const SFX_LIST: Record<string, string> = {
     "wrong-decision": "/audio/sew3alt_4.wav",
     "knack-window": "/audio/knack_window2.wav",
     "computer-login": "/audio/computer_logon.wav",
-    "button-click": "/audio/button-click.mp3",
+    "button-click": "/audio/inventory_click.wav",
+    "light-flicker": "/audio/flickering_light.wav",
 };

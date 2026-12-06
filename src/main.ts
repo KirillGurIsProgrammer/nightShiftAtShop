@@ -13,6 +13,7 @@ import { SaveManager } from './persistence/SaveManager';
 import App from './ui/App.vue';
 import { createGameUIState } from './ui/MenuState';
 import { AudioManager } from './audio/AudioManager';
+import { AudioDirector } from './audio/AudioDirector';
 
 const ui = reactive(createGameUIState());
 const audio = new AudioManager();
@@ -80,6 +81,9 @@ async function prepareMenu(): Promise<void> {
   };
 
   ui.onAction = (action) => {
+    // Меню не живёт в EventBus, поэтому клик по кнопке играем здесь.
+    audio.sfxPlay('button-click');
+
     if (action === 'start-infinite') {
       if (ui.mainMenu.hasSave) ui.mainMenu.panel = 'save-confirm';
       else void launchGame(false);
@@ -144,11 +148,17 @@ async function launchGame(continueSave: boolean): Promise<void> {
     ui.mainMenu.open = false;
     await nextTick();
 
-    // Выходим из меню: музыка меню останавливается, запускается игровая.
-    // Имена берите из MUSIC_LIST и AMBIENT_LIST.
-    audio.stopMusic();
-    // audio.startAmbient('wind1');
-    audio.startAmbient('rain');
+    // Весь игровой звук живёт в AudioDirector: подписки на события, эмбиент, гром.
+    const audioDirector = new AudioDirector(audio, events);
+    audioDirector.startNight();
+
+    // Game в конструкторе заменяет ui.onAction своим обработчиком.
+    // Оборачиваем его, чтобы каждое нажатие в компьютере и диалогах озвучивалось.
+    const gameOnAction = ui.onAction;
+    ui.onAction = (action, payload) => {
+      audioDirector.onUiAction(action, payload);
+      gameOnAction(action, payload);
+    };
 
     root.dataset.focus = 'world';
     root.classList.remove('computer-focused', 'focus-transitioning');
@@ -213,7 +223,6 @@ async function launchGame(continueSave: boolean): Promise<void> {
         if (visitorArrivalElapsed >= 8) {
           scene.setVisitorVisible(true);
           visitorArrivalPending = false;
-          audio.sfxPlay('knack-window')
         }
       }
       const hours = Math.floor(state.shift.shiftMinutes / 60) % 24;
@@ -247,4 +256,3 @@ void prepareMenu();
 document.addEventListener('pointerdown', () => {
   audio.startMusic('menu-theme');
 }, { once: true });
-import "./bootstrap";

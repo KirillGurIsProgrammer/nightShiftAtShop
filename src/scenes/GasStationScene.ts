@@ -508,6 +508,7 @@ export class GasStationScene {
     if (this.lightningTimer <= 0) {
       this.lightningRemaining = 0.28;
       this.lightningTimer = 28 + Math.random() * 38;
+      this.events.emit('weather.lightning', { distance: Math.random() });
     }
   }
 
