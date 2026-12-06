@@ -44,7 +44,7 @@ describe('Game visitor workflow', () => {
 
     expect(ui.menu?.page).toBe('documents');
     expect(ui.menu?.cards?.map((card) => card.title)).toEqual(['ДАННЫЕ БАЗЫ', 'ОТВЕТЫ ПОСЕТИТЕЛЯ']);
-    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.includes('До Сосновки'))).toBe(true);
+    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.startsWith('Посетитель: '))).toBe(true);
     expect(ui.menu?.documents?.length).toBeGreaterThan(0);
   });
 
@@ -88,25 +88,30 @@ describe('Game visitor workflow', () => {
   });
 
   it('finishes the active visit before showing the night report and counts actual visitors', () => {
-    const ui = createGameUIState();
-    const state = new GameState();
-    const game = new Game(state, new EventBus(), ui);
-    game.startVisitTimer();
-    game.update(3.9);
-    completeCashStepsWithoutDialogue(ui);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const ui = createGameUIState();
+      const state = new GameState();
+      const game = new Game(state, new EventBus(), ui);
+      game.startVisitTimer();
+      game.update(3.9);
+      completeCashStepsWithoutDialogue(ui);
 
-    state.advanceTime(1400);
-    game.update(0);
-    expect(ui.menu?.page).toBe('cash');
+      state.advanceTime(1400);
+      game.update(0);
+      expect(ui.menu?.page).toBe('cash');
 
-    const scoreBeforeCompletion = ui.hud.score;
-    ui.onAction('complete');
-    expect(ui.menu?.page).toBe('night-report');
-    expect(ui.menu?.rows?.find((row) => row.label === 'Клиентов принято')?.value).toBe(1);
-    expect(ui.menu?.rows?.find((row) => row.label === 'Обслужено')?.value).toBe(1);
-    expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
-    expect(ui.hud.score).toBeGreaterThan(0);
-    expect(ui.hud.score - scoreBeforeCompletion).toBe(START_VALUE - 3 * 2 + FIX_NIGHT_COST);
+      const scoreBeforeCompletion = ui.hud.score;
+      ui.onAction('complete');
+      expect(ui.menu?.page).toBe('night-report');
+      expect(ui.menu?.rows?.find((row) => row.label === 'Клиентов принято')?.value).toBe(1);
+      expect(ui.menu?.rows?.find((row) => row.label === 'Обслужено')?.value).toBe(1);
+      expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
+      expect(ui.hud.score).toBeGreaterThan(0);
+      expect(ui.hud.score - scoreBeforeCompletion).toBe(START_VALUE - 3 * 2 + FIX_NIGHT_COST);
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it('waits until 06:00 to award the night bonus after all visitors leave', () => {
@@ -287,6 +292,35 @@ describe('Game visitor workflow', () => {
       expect(ui.dialogue.text).toContain(killer.openingLine);
       ui.onAction('ask-visitor', 'name');
       expect(ui.menu?.cards?.[0]?.details.some((detail) => detail.includes(killer.answers?.name ?? killer.name))).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('uses varied destination answers in both questions and dialogue', () => {
+    const ui = createGameUIState();
+    new Game(new GameState(), new EventBus(), ui);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    try {
+      ui.onAction('ask-visitor', 'destination');
+      const answerLine = ui.menu?.cards?.[0]?.details.find((detail) => detail.startsWith('Ответ: '));
+      expect(answerLine).toBeDefined();
+      const firstAnswer = answerLine?.replace('Ответ: ', '');
+
+      ui.onAction('dialogue');
+      const destinationChoice = ui.dialogue.choices.find((choice) => choice.nextNodeId === 'destination');
+      expect(destinationChoice).toBeDefined();
+      if (destinationChoice) ui.onDialogueChoice(destinationChoice);
+      expect(ui.dialogue.text).toBe(firstAnswer);
+
+      random.mockReturnValue(0.1);
+      const secondUi = createGameUIState();
+      new Game(new GameState(), new EventBus(), secondUi);
+      secondUi.onAction('ask-visitor', 'destination');
+      const secondAnswerLine = secondUi.menu?.cards?.[0]?.details.find((detail) => detail.startsWith('Ответ: '));
+
+      expect(secondAnswerLine?.replace('Ответ: ', '')).not.toBe(firstAnswer);
     } finally {
       random.mockRestore();
     }
