@@ -1,55 +1,101 @@
-export class AudioManager {
-  private music: HTMLAudioElement;
-  private ambient: HTMLAudioElement;
-  private sfxCache: Map<string, HTMLAudioElement> = new Map();
+import { Howl } from "howler";
+import * as Tone from "tone";
+import { SFX_LIST, MUSIC_LIST, AMBIENT_LIST } from "./AudioReigistry";
 
-  constructor() {
-    // Создаем аудио-элементы. 
-    // ВАЖНО: файлы должны лежать в папке public/audio/
-    this.music = new Audio('/audio/menu.mp3');
-    this.music.loop = true;
-    
-    this.ambient = new Audio('/audio/rain.mp3');
-    this.ambient.loop = true;
+export class AudioManager {
+  private music?: Howl;
+  private sfxCache: Map<string, Howl> = new Map();
+  private ambientMap: Map<string, Howl> = new Map();
+  private ambientVolume = 0.5;
+  private musicVolume = 0.5;
+  private initialized = false;
+
+  public async init(): Promise<void> {
+    if (this.initialized) return;
+    await Tone.start();
+    this.initialized = true;
   }
 
-  // Метод для изменения громкости (вызывается из main.ts)
-  public setVolume(key: 'musicVolume' | 'sfxVolume' | 'ambientVolume', percent: number): void {
-    const volume = Math.max(0, Math.min(1, percent / 100)); // Переводим 0-100 в 0.0-1.0
-    if (key === 'musicVolume') {
-      this.music.volume = volume;
-    } else if (key === 'ambientVolume') {
-      this.ambient.volume = volume;
-    } else if (key === 'sfxVolume') {
-      // Обновляем громкость для всех уже загруженных звуков
-      this.sfxCache.forEach(sfx => { sfx.volume = volume; });
-      // Сохраняем громкость для будущих звуков
-      this.currentSfxVolume = volume; 
+  // ---------- Music ----------
+  public startMusic(name: string): void {
+    const src = MUSIC_LIST[name];
+    if (!src) {
+      console.warn(`Музыка "${name}" не найдена`);
+      return;
+    }
+    this.music?.stop();
+    this.music?.unload();
+
+    this.music = new Howl({ 
+      src: [src], 
+      loop: true, 
+      volume: this.musicVolume, 
+    });
+    this.music.play();
+  }
+
+  public stopMusic(): void {
+    this.music?.stop();
+  }
+
+  public setMusicVolume(percent: number): void {
+    this.music?.volume(this.toVolume(percent));
+  }
+
+  // ---------- Ambient ----------
+  public startAmbient(name: string): void {
+    const src = AMBIENT_LIST[name];
+    if (!src) {
+      console.warn(`Эмбиент "${name}" не найден`);
+      return;
+    }
+
+    let ambient = this.ambientMap.get(name);
+    if (!ambient) {
+      ambient = new Howl({
+        src: [src],
+        loop: true,
+        volume: this.ambientVolume,
+      });
+      this.ambientMap.set(name, ambient);
+    }
+
+    if (!ambient.playing()) {
+      ambient.play();
     }
   }
-  
-  private currentSfxVolume: number = 0.5; // По умолчанию
 
-  // Запуск фоновой музыки (вызывать после клика пользователя!)
-  public startMenuMusic(): void {
-    this.music.play().catch(err => console.warn('Музыка заблокирована браузером:', err));
-    this.ambient.play().catch(err => console.warn('Эмбиент заблокирован браузером:', err));
+  public stopAmbient(name?: string): void {
+    if (name) {
+      this.ambientMap.get(name)?.stop();
+    } else {
+      this.ambientMap.forEach((ambient) => ambient.stop());
+    }
   }
 
-  public stopMenuMusic(): void {
-    this.music.pause();
-    this.ambient.pause();
+  public setAmbientVolume(percent: number): void {
+    this.ambientVolume = this.toVolume(percent);
+    this.ambientMap.forEach((ambient) => ambient.volume(this.ambientVolume));
   }
 
-  // Воспроизведение эффектов (например, клик или касса)
-  public playSfx(name: string): void {
+  // ---------- SFX ----------
+  public sfxPlay(name: string): void {
+    const src = SFX_LIST[name];
+    if (!src) {
+      console.warn(`SFX "${name}" не найден`);
+      return;
+    }
+
     let sfx = this.sfxCache.get(name);
     if (!sfx) {
-      sfx = new Audio(`/audio/sfx/${name}.mp3`);
-      sfx.volume = this.currentSfxVolume;
+      sfx = new Howl({ src: [src] });
       this.sfxCache.set(name, sfx);
     }
-    sfx.currentTime = 0;
-    sfx.play().catch(() => undefined);
+    sfx.play();
+  }
+
+  // ---------- Helpers ----------
+  private toVolume(percent: number): number {
+    return Math.max(0, Math.min(1, percent / 100));
   }
 }

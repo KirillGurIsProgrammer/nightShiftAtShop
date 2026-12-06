@@ -1,0 +1,9 @@
+export const MUSIC_LIST: Record<string, string> = {
+    ...
+};
+export const AMBIENT_LIST: Record<string, string> = {
+    ...
+};
+export const SFX_LIST: Record<string, string> = {
+    ...
+};
