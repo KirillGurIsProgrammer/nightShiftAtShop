@@ -18,7 +18,6 @@ const ui = reactive(createGameUIState());
 const audio = new AudioManager();
 createApp(App, { ui }).mount('#mount');
 
-
 const app = new Application();
 const events = new EventBus();
 const state = new GameState();
@@ -32,12 +31,13 @@ function loadSettings(): void {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<typeof ui.settings>;
     ui.settings = { ...ui.settings, ...saved };
     // Применяем сохраненные настройки к аудио при загрузке
-    audio.setVolume('musicVolume', ui.settings.musicVolume);
-    audio.setVolume('sfxVolume', ui.settings.sfxVolume);
-    audio.setVolume('ambientVolume', ui.settings.ambientVolume);
+ 
   } catch {
     // Используются настройки по умолчанию.
   }
+  audio.setMusicVolume(ui.settings.musicVolume);
+  audio.setSFXVolume(ui.settings.sfxVolume);
+  audio.setAmbientVolume(ui.settings.ambientVolume);
 }
 
 function persistSettings(): void {
@@ -55,17 +55,27 @@ async function prepareMenu(): Promise<void> {
   }
 
   ui.onSettingsChange = (key, value) => {
-    if (key === 'fullscreen') {
-      ui.settings.fullscreen = Boolean(value);
-      if (ui.settings.fullscreen) {
-        if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => undefined);
-      } else if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-    } else {
-      ui.settings[key] = Number(value);
-      // Применяем громкость к аудио-менеджеру
-      audio.setVolume(key, Number(value)); 
+    switch (key) {
+      case 'musicVolume':
+        ui.settings.musicVolume = Number(value);
+        audio.setMusicVolume(ui.settings.musicVolume);
+        break;
+      case 'sfxVolume':
+        ui.settings.sfxVolume = Number(value);
+        audio.setSFXVolume(ui.settings.sfxVolume);
+        break;
+      case 'ambientVolume':
+        ui.settings.ambientVolume = Number(value);
+        audio.setAmbientVolume(ui.settings.ambientVolume);
+        break;
+      case 'fullscreen':
+        ui.settings.fullscreen = Boolean(value);
+        if (ui.settings.fullscreen) {
+          if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => undefined);
+        } else if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => undefined);
+        }
+        break;
     }
     persistSettings();
   };
@@ -226,5 +236,5 @@ async function launchGame(continueSave: boolean): Promise<void> {
 
 void prepareMenu();
 document.addEventListener('pointerdown', () => {
-  audio.startMenuMusic();
+  audio.startMusic('menu-theme');
 }, { once: true });

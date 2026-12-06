@@ -7,6 +7,7 @@ export class AudioManager {
   private sfxCache: Map<string, Howl> = new Map();
   private ambientMap: Map<string, Howl> = new Map();
   private ambientVolume = 0.5;
+  private sfxVolume = 0.5;
   private musicVolume = 0.5;
   private initialized = false;
 
@@ -92,6 +93,11 @@ export class AudioManager {
       this.sfxCache.set(name, sfx);
     }
     sfx.play();
+  }
+
+  public setSFXVolume(percent: number): void {
+    this.sfxVolume = this.toVolume(percent);
+    this.sfxCache.forEach((sfx) => sfx.volume(this.sfxVolume));
   }
 
   // ---------- Helpers ----------
