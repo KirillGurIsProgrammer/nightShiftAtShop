@@ -30,11 +30,10 @@ function loadSettings(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<typeof ui.settings>;
     ui.settings = { ...ui.settings, ...saved };
-    // Применяем сохраненные настройки к аудио при загрузке
- 
   } catch {
     // Используются настройки по умолчанию.
   }
+  // Применяем к аудио в любом случае: и сохранённые, и дефолтные значения.
   audio.setMusicVolume(ui.settings.musicVolume);
   audio.setSFXVolume(ui.settings.sfxVolume);
   audio.setAmbientVolume(ui.settings.ambientVolume);
@@ -145,6 +144,12 @@ async function launchGame(continueSave: boolean): Promise<void> {
     ui.mainMenu.open = false;
     await nextTick();
 
+    // Выходим из меню: музыка меню останавливается, запускается игровая.
+    // Имена берите из MUSIC_LIST и AMBIENT_LIST.
+    audio.stopMusic();
+    // audio.startAmbient('wind1');
+    audio.startAmbient('rain');
+
     root.dataset.focus = 'world';
     root.classList.remove('computer-focused', 'focus-transitioning');
     ui.noticeboardOpen = false;
@@ -208,6 +213,7 @@ async function launchGame(continueSave: boolean): Promise<void> {
         if (visitorArrivalElapsed >= 8) {
           scene.setVisitorVisible(true);
           visitorArrivalPending = false;
+          audio.sfxPlay('knack-window')
         }
       }
       const hours = Math.floor(state.shift.shiftMinutes / 60) % 24;
@@ -235,6 +241,9 @@ async function launchGame(continueSave: boolean): Promise<void> {
 }
 
 void prepareMenu();
+
+// Браузер блокирует звук до первого действия пользователя,
+// поэтому музыку меню запускаем по первому клику.
 document.addEventListener('pointerdown', () => {
   audio.startMusic('menu-theme');
 }, { once: true });
