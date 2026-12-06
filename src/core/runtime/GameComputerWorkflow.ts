@@ -38,6 +38,9 @@ export abstract class GameComputerWorkflow extends GameDialogueWorkflow {
       case 'refuse':
         this.resolveVisit('refuse');
         break;
+      case 'shoot':
+        this.shootVisitor();
+        break;
       case 'back':
         this.renderComputer();
         break;

@@ -16,6 +16,14 @@ describe('GameState', () => {
     expect(state.shift.shiftMinutes).toBeCloseTo(initial + 35);
   });
 
+  it('does not advance past 06:00', () => {
+    const state = new GameState();
+
+    state.advanceTime(10_000);
+
+    expect(state.shift.shiftMinutes).toBe(30 * 60);
+  });
+
   it('updates active activity', () => {
     const state = new GameState();
     state.setActivity('Проверка документов');

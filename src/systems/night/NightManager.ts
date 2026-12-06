@@ -23,6 +23,10 @@ export interface NightDefinition {
   unusualEvents: number;
 }
 
+export const SHIFT_START_MINUTES = 22 * 60;
+export const SHIFT_END_MINUTES = 6 * 60;
+export const MINUTES_PER_DAY = 24 * 60;
+
 export class NightManager {
   private current: NightDefinition;
   private endRequested = false;
@@ -35,8 +39,8 @@ export class NightManager {
   createNight(night: number): NightDefinition {
     return {
       night,
-      startMinutes: 22 * 60,
-      endMinutes: 6 * 60,
+      startMinutes: SHIFT_START_MINUTES,
+      endMinutes: SHIFT_END_MINUTES,
       visitorTarget: 3 + Math.min(night - 1, 5),
       unusualEvents: night >= 3 ? 1 : 0,
     };
@@ -72,7 +76,7 @@ export class NightManager {
 
   shouldEndByTime(shiftMinutes: number): boolean {
     const endMinutes = this.current.endMinutes < this.current.startMinutes
-      ? this.current.endMinutes + 24 * 60
+      ? this.current.endMinutes + MINUTES_PER_DAY
       : this.current.endMinutes;
     return shiftMinutes >= endMinutes;
   }

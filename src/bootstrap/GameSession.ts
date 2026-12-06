@@ -62,6 +62,7 @@ export class GameSession {
       if (continueSave) await game.load();
 
       this.ui.screen = 'game';
+      this.ui.paused = false;
       this.ui.mainMenu.open = false;
       await nextTick();
 
@@ -145,12 +146,10 @@ export class GameSession {
         visitorArrivalElapsed = 0;
         visitorArrivalPending = nextVisitor;
       });
-
-      window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          game.closeComputer();
-          void focusController.returnToWorld();
-        }
+      this.events.on('visitor.arrived', () => {
+        scene.setVisitorVisible(false);
+        visitorArrivalElapsed = 0;
+        visitorArrivalPending = true;
       });
 
       const loop = new GameLoop((deltaSeconds) => {
@@ -161,6 +160,7 @@ export class GameSession {
           visitorArrivalElapsed += deltaSeconds;
           if (visitorArrivalElapsed >= 8) {
             scene.setVisitorVisible(true);
+            game.startVisitTimer();
             visitorArrivalPending = false;
           }
         }
@@ -175,6 +175,27 @@ export class GameSession {
           autoSaveElapsed = 0;
           void game.save();
         }
+      });
+
+      this.ui.onTogglePause = () => {
+        this.ui.paused = !this.ui.paused;
+        if (this.ui.paused) loop.pause();
+        else loop.resume();
+      };
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.repeat || this.ui.screen !== 'game') return;
+        event.preventDefault();
+        if (this.ui.paused) {
+          this.ui.onTogglePause();
+          return;
+        }
+        if (this.ui.computerOpen || focusController.state.target !== 'world') {
+          game.closeComputer();
+          void focusController.returnToWorld();
+          return;
+        }
+        this.ui.onTogglePause();
       });
       loop.start();
 

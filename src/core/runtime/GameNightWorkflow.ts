@@ -1,5 +1,7 @@
 import { GameComputerWorkflow } from './GameComputerWorkflow';
 import { type Visit } from '../../systems/npc/VisitManager';
+import { FIX_NIGHT_COST } from '../../systems/score/ScoreRules';
+import { BULLETS_PER_NIGHT } from '../../systems/score/WeaponRules';
 
 export abstract class GameNightWorkflow extends GameComputerWorkflow {
 
@@ -15,13 +17,41 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       impostorsCaught: this.nightStats.caught,
       impostorsMissed: this.nightStats.missed,
       profit: this.nightStats.revenue - this.nightStats.expenses,
+      score: this.nightStats.score,
+      totalScore: this.totalScore,
     };
     this.setTitle(`ОТЧЁТ ПО СМЕНЕ · НОЧЬ ${report.night}`, {
       page: 'night-report',
-      rows: [{ label: 'Клиентов принято', value: report.visitors }, { label: 'Обслужено', value: report.served }, { label: 'Отказов', value: report.refused }, { label: 'Верных решений', value: report.correctDecisions }, { label: 'Ошибочных решений', value: report.wrongDecisions }, { label: 'Самозванцев обнаружено', value: report.impostorsCaught }, { label: 'Самозванцев пропущено', value: report.impostorsMissed }, { label: 'Прибыль', value: `${report.profit} ₽` }],
+      rows: [
+        { label: 'Клиентов принято', value: report.visitors },
+        { label: 'Обслужено', value: report.served },
+        { label: 'Отказов', value: report.refused },
+        { label: 'Верных решений', value: report.correctDecisions },
+        { label: 'Ошибочных решений', value: report.wrongDecisions },
+        { label: 'Самозванцев обнаружено', value: report.impostorsCaught },
+        { label: 'Самозванцев пропущено', value: report.impostorsMissed },
+        { label: 'Выстрелов', value: this.nightStats.shots },
+        { label: 'Маньяков остановлено', value: this.nightStats.killersCaught },
+        { label: 'Маньяков пропущено', value: this.nightStats.killersMissed },
+        { label: 'Ошибочных выстрелов', value: this.nightStats.innocentShots },
+        { label: 'Патронов осталось', value: `${this.bulletsRemaining}/${BULLETS_PER_NIGHT}` },
+        { label: 'Прибыль', value: `${report.profit} ₽` },
+        { label: 'Очки за ночь', value: report.score },
+        { label: 'Всего очков', value: report.totalScore },
+      ],
       actions: [{ label: 'Начать следующую ночь', action: 'next-night' }],
     });
     void this.submitLeaderboardScore();
+  }
+
+  protected finishNightIfReady(): void {
+    if (this.nightCompleted || !this.visitCompleted || this.nightQueue.length > 0) return;
+    this.nightCompleted = true;
+    const NIGHT_COUNT = this.nightManager.getNightNumber();
+    const nightPoints = FIX_NIGHT_COST * NIGHT_COUNT;
+    this.addScore(nightPoints);
+    this.nightStats.score += nightPoints;
+    this.renderNightReport();
   }
 
   protected startNextNight(): void {
@@ -36,7 +66,7 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
 
   async save(): Promise<void> {
     await this.saves.createSave({
-      version: 3,
+      version: 4,
       seed: this.seed,
       night: this.state.shift.night,
       shiftMinutes: this.state.shift.shiftMinutes,
@@ -44,6 +74,7 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       totalRevenue: this.economy.record.revenue,
       nightsSurvived: this.nightsSurvived,
       totalCorrectDecisions: this.totalCorrectDecisions,
+      totalScore: this.totalScore,
       npcStates: this.npc.exportStates(),
       activeVisit: this.visit,
       dialogueNodeId: this.dialogueNodeId,
@@ -54,7 +85,8 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       activeRules: this.ruleManager.getActiveRules(),
       nightQueue: [...this.nightQueue],
       impostorIds: [...this.impostorIds],
-      nightStats: { visitors: this.nightStats.visitors, served: this.nightStats.served, refused: this.nightStats.refused, correct: this.nightStats.correct, wrong: this.nightStats.wrong, caught: this.nightStats.caught, missed: this.nightStats.missed, innocentRefused: this.nightStats.innocentRefused, revenue: this.nightStats.revenue, expenses: this.nightStats.expenses },
+      ammoRemaining: this.bulletsRemaining,
+      nightStats: { ...this.nightStats },
       savedAt: new Date().toISOString(),
     });
   }
@@ -71,6 +103,12 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
     this.economy.record.revenue = save.totalRevenue ?? 0;
     this.nightsSurvived = save.nightsSurvived ?? Math.max(0, save.night - 1);
     this.totalCorrectDecisions = save.totalCorrectDecisions ?? Number(save.nightStats?.correct ?? 0);
+    this.totalScore = Number(save.totalScore ?? 0);
+    this.ui.hud.score = this.totalScore;
+    this.bulletsRemaining = Number.isFinite(save.ammoRemaining)
+      ? Math.max(0, Math.min(BULLETS_PER_NIGHT, Number(save.ammoRemaining)))
+      : BULLETS_PER_NIGHT;
+    this.ui.hud.ammo = this.bulletsRemaining;
     this.syncBalance();
     this.npc.restoreStates(save.npcStates as never[]);
 
@@ -102,11 +140,21 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       this.nightStats.caught = Number(save.nightStats.caught ?? 0);
       this.nightStats.missed = Number(save.nightStats.missed ?? 0);
       this.nightStats.innocentRefused = Number(save.nightStats.innocentRefused ?? 0);
+      this.nightStats.shots = Number(save.nightStats.shots ?? 0);
+      this.nightStats.killersCaught = Number(save.nightStats.killersCaught ?? 0);
+      this.nightStats.killersMissed = Number(save.nightStats.killersMissed ?? 0);
+      this.nightStats.innocentShots = Number(save.nightStats.innocentShots ?? 0);
+      this.nightStats.killersAppeared = Number(save.nightStats.killersAppeared ?? 0);
       this.nightStats.revenue = Number(save.nightStats.revenue ?? 0);
       this.nightStats.expenses = Number(save.nightStats.expenses ?? 0);
+      this.nightStats.score = Number(save.nightStats.score ?? 0);
     }
     const activeVisitCount = this.visit.state === 'completed' || this.visit.state === 'departing' ? 0 : 1;
-    this.nightStats.visitors = this.nightStats.served + this.nightStats.refused + activeVisitCount;
+    this.nightStats.visitors = this.nightStats.served
+      + this.nightStats.refused
+      + this.nightStats.shots
+      + this.nightStats.killersMissed
+      + activeVisitCount;
 
     const record = this.npc.getRecord(this.visitorId);
     if (record) {

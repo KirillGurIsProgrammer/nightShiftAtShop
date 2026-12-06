@@ -1,3 +1,5 @@
+import { BULLETS_PER_NIGHT } from '../systems/score/WeaponRules';
+
 export interface SaveDocument {
   version: number;
   seed: number;
@@ -7,6 +9,8 @@ export interface SaveDocument {
   totalRevenue?: number;
   nightsSurvived?: number;
   totalCorrectDecisions?: number;
+  totalScore?: number;
+  ammoRemaining?: number;
   npcStates: unknown[];
   activeVisit?: unknown;
   dialogueNodeId?: string;
@@ -29,19 +33,21 @@ export class SaveManager {
     if (!save || typeof save !== 'object') return false;
     const candidate = save as Partial<SaveDocument>;
     return typeof candidate.version === 'number' && typeof candidate.seed === 'number' && typeof candidate.night === 'number' && Array.isArray(candidate.npcStates) && Array.isArray(candidate.journal);
-  }//
+  }
 
   migrateSave(save: SaveDocument): SaveDocument {
-    if (save.version >= 3) return save;
+    if (save.version >= 4) return save;
     const migrated = save.version >= 2
       ? save
       : { ...save, activeRules: [], nightQueue: [], impostorIds: [], nightStats: {} };
     return {
       ...migrated,
-      version: 3,
+      version: 4,
       totalRevenue: migrated.totalRevenue ?? 0,
       nightsSurvived: migrated.nightsSurvived ?? Math.max(0, migrated.night - 1),
       totalCorrectDecisions: migrated.totalCorrectDecisions ?? Number(migrated.nightStats?.correct ?? 0),
+      totalScore: migrated.totalScore ?? 0,
+      ammoRemaining: migrated.ammoRemaining ?? BULLETS_PER_NIGHT,
     };
   }
 
