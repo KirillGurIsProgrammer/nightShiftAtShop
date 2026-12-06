@@ -20,6 +20,7 @@ import { RuleManager } from '../../systems/night/RuleManager';
 import { DocumentGenerator, type ImpostorProfile } from '../../systems/inspection/DocumentGenerator';
 import { ImpostorGenerator } from '../../systems/inspection/ImpostorGenerator';
 import type { DocumentSet } from '../../entities/Document';
+import type { AccountClient } from '../../api/AccountClient';
 
 export abstract class GameContext {
 
@@ -76,6 +77,10 @@ export abstract class GameContext {
 
   protected nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0 };
 
+  protected totalCorrectDecisions = 0;
+
+  protected nightsSurvived = 0;
+
   protected nextNightStarted = false;
 
   protected cashLiters = 10;
@@ -88,7 +93,12 @@ export abstract class GameContext {
 
   protected cashSaleMessage: string | null = null;
 
-  protected constructor(protected readonly state: GameState, protected readonly events: EventBus, protected readonly ui: GameUIState) {
+  protected constructor(
+    protected readonly state: GameState,
+    protected readonly events: EventBus,
+    protected readonly ui: GameUIState,
+    protected readonly account: AccountClient | null = null,
+  ) {
     const pumps: FuelPumpState[] = Array.from({ length: 5 }, (_, index) => ({
       id: index + 1,
       fuelType: index >= 3 ? 'diesel' : 'petrol',

@@ -10,8 +10,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
+    "server:dev": "npm --prefix server run start:dev",
+    "server:build": "npm --prefix server run build",
+    "server:db:prepare": "npm --prefix server run db:migrate:deploy",
+    "server:db:prepare:local": "npm --prefix server run db:migrate:deploy",
+    "dev:stack": "npm run server:db:prepare && concurrently -k \"npm run server:dev\" \"npm run dev\"",
+    "dev:stack:local-db": "npm run dev:stack",
     "postinstall": "install-electron --no",
-    "electron:dev": "concurrently -k \"vite --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "electron:dev:run": "concurrently -k -n api,web,electron \"npm run server:dev\" \"vite --host 127.0.0.1 --port 5173 --strictPort\" \"wait-on http://127.0.0.1:3000/api/leaderboard http://127.0.0.1:5173 && electron .\"",
+    "electron:dev": "npm run server:db:prepare && npm run electron:dev:run",
+    "electron:dev:local-db": "npm run electron:dev",
     "electron:build": "npm run build && electron-builder"
   },
   "dependencies": {

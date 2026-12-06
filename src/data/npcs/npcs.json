@@ -203,6 +203,35 @@
     "behaviorProfile": "Friendly"
   },
   {
+    "id": "npc_juk",
+    "name": "Николай Жуковский",
+    "age": 19,
+    "residence": "Сковородино",
+    "profession": "1с разработчик",
+    "personality": "Общительный, любопытный, добрый",
+    "appearance": "Одежда как у чикатило",
+    "vehicle": {
+      "make": "Жигули",
+      "model": "1908",
+      "color": "Красный",
+      "plate": "Т22 КВ 24",
+      "fuelType": "petrol",
+      "tankCapacity": 50,
+      "fuelLevel": 14
+    },
+    "documents": {
+      "licenseCategory": "B",
+      "licenseExpiry": "2030-06-21",
+      "insuranceExpiry": "2027-05-11"
+    },
+    "preferences": ["water", "snack"],
+    "schedule": [1, 2, 3, 4],
+    "appearanceChance": 1,
+    "history": "Фотограф",
+    "storyFeatures": ["Несколько раз находил включённый радиоприёмник в запертых пустых домах"],
+    "behaviorProfile": "Friendly"
+  },
+  {
     "id": "npc_pavel",
     "name": "Павел Ершов",
     "age": 39,

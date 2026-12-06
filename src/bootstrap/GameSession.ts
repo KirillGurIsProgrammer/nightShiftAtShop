@@ -11,6 +11,7 @@ import { FocusController } from '../core/FocusController';
 import { GameUIState } from '../ui/MenuState';
 import { HorrorAudio } from '../audio/HorrorAudio';
 import type { HorrorEventPayload } from '../systems/events/HorrorDirector';
+import type { AccountClient } from '../api/AccountClient';
 
 export class GameSession {
   private launched = false;
@@ -20,6 +21,7 @@ export class GameSession {
     private readonly events: EventBus,
     private readonly state: GameState,
     private readonly ui: GameUIState,
+    private readonly account: AccountClient,
   ) {}
 
   async launch(continueSave: boolean): Promise<void> {
@@ -55,7 +57,7 @@ export class GameSession {
       this.app.canvas.setAttribute('aria-label', 'Ночная заправка');
 
       const scene = new GasStationScene(this.app, this.events);
-      const game = new Game(this.state, this.events, this.ui);
+      const game = new Game(this.state, this.events, this.ui, this.account);
       const horrorAudio = new HorrorAudio();
       if (continueSave) await game.load();
 

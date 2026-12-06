@@ -733,6 +733,8 @@ canvas {
   transform: translateY(-50%);
 }
 
+.menu-content.wide-menu { width: min(820px, 88vw); }
+
 .menu-brand { margin-bottom: 42px; }
 .menu-brand p,
 .menu-brand span,
@@ -810,8 +812,31 @@ canvas {
 .settings-panel output { text-align: right; }
 .settings-panel .fullscreen-setting { grid-template-columns: 1fr auto; margin-top: 8px; }
 .settings-panel input[type="checkbox"] { width: 18px; height: 18px; accent-color: #98aaa1; }
+.account-panel form { display: grid; gap: 10px; }
+.account-panel label { display: grid; gap: 5px; color: #aab5af; font: 700 10px monospace; }
+.account-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #53635c;
+  color: #e0e6e2;
+  background: rgba(5, 9, 10, 0.88);
+  font: 13px monospace;
+}
+.account-panel .account-error,
+.leaderboard-panel .account-error { color: #e2a29a; }
+.account-status { color: #a7b9af; font: 700 10px monospace; letter-spacing: 1px; }
+.leaderboard-panel { width: 100%; max-height: 78vh; overflow: auto; }
+.leaderboard-table-wrap { width: 100%; overflow-x: auto; }
+.leaderboard-table { width: 100%; border-collapse: collapse; font: 10px/1.4 monospace; text-align: left; }
+.leaderboard-table th,
+.leaderboard-table td { padding: 8px 6px; border-bottom: 1px solid rgba(165, 180, 172, 0.2); white-space: nowrap; }
+.leaderboard-table th { color: #8fa49a; font-size: 8px; }
+.leaderboard-table td { color: #d3ddd7; }
+.leaderboard-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; color: #9aa79f; font: 10px monospace; }
+.leaderboard-pages button { min-height: 34px; padding: 6px 10px; }
 .menu-footer { position: absolute; z-index: 3; left: clamp(28px,7vw,110px); right: clamp(28px,7vw,110px); bottom: 24px; display: flex; justify-content: space-between; }
-@media (max-width:760px) { .menu-station { left:20%; right:-20%; opacity:.7; } .menu-content { left:24px; width:calc(100% - 48px); } .menu-brand h1 { font-size:48px; } .menu-panel { width:100%; } .menu-footer { left:24px; right:24px; } }
+@media (max-width:760px) { .menu-station { left:20%; right:-20%; opacity:.7; } .menu-content { left:24px; width:calc(100% - 48px); } .menu-content.wide-menu { left:24px; width:calc(100% - 48px); } .menu-brand h1 { font-size:48px; } .menu-panel { width:100%; } .menu-footer { left:24px; right:24px; } }
 @media (max-width:760px) {
   .computer-shell.focused,
   [data-focus="bulletin-board"] .noticeboard-overlay { width:96%; left:2%; }

@@ -115,6 +115,7 @@ export abstract class GameVisitWorkflow extends GameContext {
 
     if (result.correct) {
       this.nightStats.correct += 1;
+      this.totalCorrectDecisions += 1;
       if (decision === 'refuse' && this.impostorProfile) this.nightStats.caught += 1;
       this.economy.adjustReputation(2);
       this.npc.adjustRelationship(record.id, 3);

@@ -4,6 +4,9 @@ export interface SaveDocument {
   night: number;
   shiftMinutes: number;
   money: number;
+  totalRevenue?: number;
+  nightsSurvived?: number;
+  totalCorrectDecisions?: number;
   npcStates: unknown[];
   activeVisit?: unknown;
   dialogueNodeId?: string;
@@ -26,11 +29,20 @@ export class SaveManager {
     if (!save || typeof save !== 'object') return false;
     const candidate = save as Partial<SaveDocument>;
     return typeof candidate.version === 'number' && typeof candidate.seed === 'number' && typeof candidate.night === 'number' && Array.isArray(candidate.npcStates) && Array.isArray(candidate.journal);
-  }
+  }//
 
   migrateSave(save: SaveDocument): SaveDocument {
-    if (save.version >= 2) return save;
-    return { ...save, version: 2, activeRules: [], nightQueue: [], impostorIds: [], nightStats: {} };
+    if (save.version >= 3) return save;
+    const migrated = save.version >= 2
+      ? save
+      : { ...save, activeRules: [], nightQueue: [], impostorIds: [], nightStats: {} };
+    return {
+      ...migrated,
+      version: 3,
+      totalRevenue: migrated.totalRevenue ?? 0,
+      nightsSurvived: migrated.nightsSurvived ?? Math.max(0, migrated.night - 1),
+      totalCorrectDecisions: migrated.totalCorrectDecisions ?? Number(migrated.nightStats?.correct ?? 0),
+    };
   }
 
   async createSave(save: SaveDocument): Promise<void> {

@@ -8,6 +8,7 @@ import App from './ui/App.vue';
 import { createGameUIState } from './ui/MenuState';
 import { GameSession } from './bootstrap/GameSession';
 import { MenuController } from './bootstrap/MenuController';
+import { AccountClient } from './api/AccountClient';
 
 const ui = reactive(createGameUIState());
 createApp(App, { ui }).mount('#mount');
@@ -16,7 +17,8 @@ const application = new Application();
 const events = new EventBus();
 const state = new GameState();
 const saves = new SaveManager();
-const session = new GameSession(application, events, state, ui);
-const menu = new MenuController(ui, saves, (continueSave) => session.launch(continueSave));
+const account = new AccountClient();
+const session = new GameSession(application, events, state, ui, account);
+const menu = new MenuController(ui, saves, (continueSave) => session.launch(continueSave), account);
 
 void menu.prepare();
