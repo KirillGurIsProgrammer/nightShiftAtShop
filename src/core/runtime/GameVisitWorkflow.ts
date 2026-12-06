@@ -75,6 +75,7 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.npc.adjustRelationship(record.id, -10);
       this.journal.push(`Посетитель ${record.name} оказался не маньяком.`);
       this.events.emit('ui.tooltip', { text: `Ошибка: ${record.name} не был маньяком. ${points} очков`, visible: true });
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
     }
 
     this.nextVisitor(false);
@@ -192,6 +193,7 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.nightStats.score += KILLER_APPROVAL_PENALTY_POINTS;
       this.nightStats.wrong += 1;
       this.nightStats.killersMissed += 1;
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
       this.economy.adjustReputation(-10);
       this.journal.push(`${record.name} был допущен и устроил нападение на станции, после чего скрылся.`);
       this.events.emit('ui.tooltip', { text: `${record.name} воспользовался разрешением и устроил нападение на станции.`, visible: true });
@@ -217,6 +219,7 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.npc.adjustRelationship(record.id, 3);
     } else {
       this.nightStats.wrong += 1;
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
       if (decision === 'approve' && this.impostorProfile) this.nightStats.missed += 1;
       if (decision === 'refuse' && !this.impostorProfile) this.nightStats.innocentRefused += 1;
       this.nightStats.expenses += 150;
