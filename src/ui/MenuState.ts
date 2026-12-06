@@ -52,6 +52,7 @@ export interface MenuContent {
 
 export interface GameUIState {
   screen: 'menu' | 'game';
+  paused: boolean;
   menu: MenuContent | null;
   mainMenu: {
     open: boolean;
@@ -68,6 +69,8 @@ export interface GameUIState {
   hud: {
     night: number;
     money: number;
+    score: number;
+    ammo: number;
     time: string;
     activity: string;
   };
@@ -82,11 +85,18 @@ export interface GameUIState {
     choices: DialogueChoice[];
   };
   noticeboardOpen: boolean;
+  horrorNoticeboardCorrupted: boolean;
+  horrorHudCorruption: {
+    active: boolean;
+    activity: string;
+    time: string;
+  };
   notices: Array<{ title: string; text: string }>;
   tooltip: string;
   tooltipVisible: boolean;
   saveLabel: string;
   fatalError: string;
+  onTogglePause: () => void;
   onAction: (action: string, payload?: string | number) => void;
   onDialogueChoice: (choice: DialogueChoice) => void;
   onSettingsChange: (key: 'musicVolume' | 'sfxVolume' | 'ambientVolume' | 'fullscreen', value: number | boolean) => void;
@@ -95,15 +105,18 @@ export interface GameUIState {
 export function createGameUIState(): GameUIState {
   return {
     screen: 'menu',
+    paused: false,
     mainMenu: { open: true, panel: 'main', hasSave: false, saveNight: 1 },
     settings: { musicVolume: 35, sfxVolume: 50, ambientVolume: 45, fullscreen: false },
     menu: null,
-    hud: { night: 1, money: 0, time: '22:00', activity: 'Ожидание посетителя' },
+    hud: { night: 1, money: 0, score: 0, ammo: 2, time: '22:00', activity: 'Ожидание посетителя' },
     computerBalance: 0,
     computerOpen: false,
     computerFocused: false,
     dialogue: { open: false, name: '', text: '', history: [], choices: [] },
     noticeboardOpen: false,
+    horrorNoticeboardCorrupted: false,
+    horrorHudCorruption: { active: false, activity: '', time: '' },
     notices: [
       { title: 'ИНСТРУКЦИЯ №1', text: 'Сверяйте регистрационный номер с документами и данными базы.' },
       { title: 'ИНСТРУКЦИЯ №2', text: 'Несовпадающие данные требуют дополнительного опроса.' },
@@ -112,6 +125,7 @@ export function createGameUIState(): GameUIState {
     tooltipVisible: false,
     saveLabel: 'Сохранить',
     fatalError: '',
+    onTogglePause: () => undefined,
     onAction: () => undefined,
     onDialogueChoice: () => undefined,
     onSettingsChange: () => undefined,

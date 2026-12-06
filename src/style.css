@@ -39,6 +39,18 @@ html, body, #app {
   inset: 0;
 }
 
+#canvas-host::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(3, 8, 10, 0.04) 0%, rgba(3, 7, 9, 0.12) 58%, rgba(2, 5, 7, 0.28) 100%),
+    linear-gradient(180deg, rgba(6, 10, 12, 0.08), rgba(4, 5, 5, 0.1));
+  mix-blend-mode: multiply;
+}
+
 canvas {
   display: block;
   width: 100% !important;
@@ -70,6 +82,39 @@ canvas {
 }
 
 .activity-panel { color: #9fb1ab; }
+
+#game-root.horror-glitch #hud {
+  animation: hud-signal-glitch 120ms steps(2, end) 12;
+}
+
+#game-root.horror-glitch .computer-shell {
+  animation: monitor-signal-glitch 110ms steps(2, end) 13;
+}
+
+#game-root.horror-glitch .computer-shell::after {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(215, 245, 225, 0.16) 2px 3px),
+    linear-gradient(90deg, transparent 0 42%, rgba(166, 255, 202, 0.16) 45%, transparent 52%);
+  animation: monitor-ripple 130ms steps(2, end) 11;
+}
+
+@keyframes hud-signal-glitch {
+  0%, 100% { filter: none; clip-path: inset(0); }
+  25% { filter: hue-rotate(75deg); clip-path: inset(35% 0 42%); }
+  50% { filter: contrast(1.8); clip-path: inset(8% 0 76%); }
+  75% { filter: hue-rotate(-60deg); clip-path: inset(70% 0 10%); }
+}
+
+@keyframes monitor-signal-glitch {
+  0%, 100% { filter: none; }
+  40% { filter: brightness(1.7) contrast(1.5); }
+  70% { filter: brightness(0.55) contrast(1.8); }
+}
+
+@keyframes monitor-ripple {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 12px, 16px 0; }
+}
 
 .tooltip {
   position: absolute;
@@ -451,6 +496,8 @@ canvas {
 .noticeboard-overlay header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font: 700 10px monospace; }
 .noticeboard-overlay article { padding: 8px; background: #d1cbb0; color: #282820; box-shadow: 2px 3px 5px rgba(0,0,0,.28); font: 9px/1.35 monospace; transform: rotate(-.4deg); }
 .noticeboard-overlay article:nth-of-type(3) { transform: rotate(.8deg); background: #bfc5ae; }
+.noticeboard-overlay article.corrupted { color: #351d19; background: #c9b5a3; box-shadow: 2px 3px 8px rgba(53, 14, 12, .5); }
+.noticeboard-overlay article.corrupted b { color: #6b201b; }
 .noticeboard-overlay button { border: 1px solid #55584e; background: #36382f; color: #d8dac6; font: 700 8px monospace; cursor: pointer; }
 
 .visitor-dialogue {
@@ -520,27 +567,29 @@ canvas {
 }
 .computer-shell.focused .computer-desktop-header strong { font-size: 28px; }
 .computer-shell.focused .computer-desktop-header span,
-.computer-shell.focused .computer-desktop-header time { font-size: 18px; }
-.computer-shell.focused .computer-desktop { grid-template-columns: 260px 1fr; }
-.computer-shell.focused .computer-system { gap: 10px; font-size: 18px; }
-.computer-shell.focused .computer-system strong { font-size: 30px; }
-.computer-shell.focused .computer-icons { grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 18px; }
-.computer-shell.focused .computer-icons button { min-height: 180px; font-size: 20px; }
-.computer-shell.focused .computer-icons .icon-face { width: 64px; height: 64px; font-size: 32px; }
-.computer-shell.focused .computer-icons em { font-size: 15px; }
-.computer-shell.focused .computer-titlebar { min-height: 64px; padding: 0 20px; font-size: 28px; }
-.computer-shell.focused .computer-titlebar button { width: 44px; height: 36px; font-size: 22px; }
-.computer-shell.focused .computer-content { padding: 24px 28px; font-size: 20px; line-height: 1.45; }
-.computer-shell.focused .computer-status { padding: 0 20px; font-size: 15px; }
+.computer-shell.focused .computer-desktop-header time { font-size: 15px; }
+.computer-shell.focused .computer-desktop { grid-template-columns: 220px 1fr; }
+.computer-shell.focused .computer-system { gap: 8px; font-size: 15px; }
+.computer-shell.focused .computer-system strong { font-size: 24px; }
+.computer-shell.focused .computer-icons { grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 12px; }
+.computer-shell.focused .computer-icons button { min-height: 128px; font-size: 15px; }
+.computer-shell.focused .computer-icons .icon-face { width: 48px; height: 48px; font-size: 24px; }
+.computer-shell.focused .computer-icons em { font-size: 12px; }
+.computer-shell.focused .computer-titlebar { min-height: 48px; padding: 0 16px; font-size: 20px; }
+.computer-shell.focused .computer-titlebar button { width: 34px; height: 28px; font-size: 18px; }
+.computer-shell.focused .computer-content { padding: 18px 22px; font-size: 16px; line-height: 1.4; }
+.computer-shell.focused .computer-status { padding: 0 16px; font-size: 12px; }
 .computer-shell.focused .computer-content button,
 .computer-shell.focused .database-card,
 .computer-shell.focused .legacy-grid,
-.computer-shell.focused .visitor-card { font-size: 18px; }
-.computer-shell.focused .computer-content button { min-height: 46px; padding: 10px 14px; }
-.computer-shell.focused .database-card { gap: 10px; padding: 16px; }
-.computer-shell.focused .document-card { min-height: 210px; padding: 16px; font-size: 16px; line-height: 1.4; }
+.computer-shell.focused .visitor-card { font-size: 15px; }
+.computer-shell.focused .computer-content button { min-height: 38px; padding: 8px 10px; font-size: 14px; }
+.computer-shell.focused .database-card { gap: 8px; padding: 12px; }
+.computer-shell.focused .document-card { min-height: 160px; padding: 12px; font-size: 14px; line-height: 1.35; }
 .computer-shell.focused .inspection-layout .document-card { min-height: 145px; }
-.computer-shell.focused .cash-balance strong { font-size: 34px; }
+.computer-shell.focused .cash-balance strong { font-size: 28px; }
+.computer-shell.focused .cash-layout .database-card span { font-size: 13px; }
+.computer-shell.focused .cash-layout .computer-actions button { min-height: 40px; }
 
 [data-focus="bulletin-board"] .noticeboard-overlay {
   z-index: 45;
@@ -564,7 +613,7 @@ canvas {
   line-height: 1.5;
 }
 [data-focus="bulletin-board"] .noticeboard-overlay article b { display: block; margin-bottom: 14px; font-size: 26px; }
-[data-focus="bulletin-board"] .noticeboard-overlay button { min-height: 44px; padding: 8px 14px; font-size: 16px; }
+[data-focus="bulletin-board"] .noticeboard-overlay button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
 
 .visitor-dialogue {
   left: 24%;
@@ -575,14 +624,45 @@ canvas {
   overflow: auto;
   padding: 12px 16px 14px;
 }
-.visitor-dialogue header { font-size: 20px; }
-.visitor-dialogue header button { width: 38px; height: 38px; font-size: 24px; }
-.visitor-dialogue blockquote { font-size: 22px; line-height: 1.35; }
-.visitor-dialogue .dialogue-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.visitor-dialogue .dialogue-choices button { min-height: 52px; font-size: 17px; line-height: 1.25; }
+.visitor-dialogue header { font-size: 16px; }
+.visitor-dialogue header button { width: 30px; height: 30px; font-size: 20px; }
+.visitor-dialogue blockquote { font-size: 18px; line-height: 1.35; }
+.visitor-dialogue .dialogue-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.visitor-dialogue .dialogue-choices button { min-height: 40px; padding: 7px 10px; font-size: 14px; line-height: 1.25; }
 
 .tooltip { font-size: 15px; padding: 10px 14px; }
-.save-button { font-size: 16px; min-height: 42px; }
+.save-button { padding: 7px 9px; font-size: 12px; min-height: 34px; }
+
+.pause-overlay {
+  position: absolute;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 7, 8, 0.78);
+}
+
+.pause-panel {
+  width: min(320px, 85%);
+  padding: 24px;
+  border: 1px solid #66776f;
+  background: #111719;
+  text-align: center;
+  font-family: monospace;
+}
+
+.pause-panel h1 { margin: 0; font-size: 24px; letter-spacing: 3px; }
+.pause-panel p { margin: 8px 0 18px; color: #9daaa5; font-size: 13px; }
+.pause-panel button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #65756f;
+  color: #dce4df;
+  background: #1b2527;
+  font: 700 12px monospace;
+  cursor: pointer;
+}
+.pause-panel button:hover { background: #263836; }
 
 #game-root.menu-only {
   visibility: hidden;
@@ -790,5 +870,5 @@ canvas {
   .computer-shell.focused .computer-desktop { grid-template-columns:220px 1fr; }
   .computer-shell.focused .computer-icons { grid-template-columns:repeat(3,minmax(150px,1fr)); }
   .visitor-dialogue blockquote { font-size:20px; }
-  .visitor-dialogue .dialogue-choices button { font-size:16px; }
+  .visitor-dialogue .dialogue-choices button { font-size:14px; }
 }

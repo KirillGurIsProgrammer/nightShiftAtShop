@@ -13,6 +13,48 @@ export class NPCManager {
     return this.records.map((npc) => ({ ...npc, vehicle: { ...npc.vehicle }, documents: { ...npc.documents } }));
   }
 
+  selectRandomVisitor(previousVisitorId = '', allowKiller = true): NPCRecord {
+    const availableRecords = this.records.filter((npc) => allowKiller || npc.visitorType !== 'killer');
+    const candidates = availableRecords.filter((npc) => npc.id !== previousVisitorId);
+    const pool = candidates.length > 0 ? candidates : availableRecords;
+    const visitor = pool[Math.floor(Math.random() * pool.length)];
+    if (!visitor) throw new Error('Нет доступных NPC');
+    return visitor;
+  }
+
+  createRandomizedQueue(count: number, random: () => number = Math.random, maxKillerCount = 2): string[] {
+    const queue: string[] = [];
+    let killerCount = 0;
+
+    while (queue.length < count) {
+      const shuffled = [...this.records];
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex]!, shuffled[index]!];
+      }
+
+      const lastQueuedId = queue.at(-1);
+      if (shuffled.length > 1 && shuffled[0]?.id === lastQueuedId) {
+        const differentVisitorIndex = shuffled.findIndex((npc) => npc.id !== lastQueuedId);
+        if (differentVisitorIndex > 0) {
+          [shuffled[0], shuffled[differentVisitorIndex]] = [shuffled[differentVisitorIndex]!, shuffled[0]!];
+        }
+      }
+
+      let addedVisitors = 0;
+      for (const npc of shuffled) {
+        if (queue.length >= count) break;
+        if (npc.visitorType === 'killer' && killerCount >= maxKillerCount) continue;
+        queue.push(npc.id);
+        addedVisitors += 1;
+        if (npc.visitorType === 'killer') killerCount += 1;
+      }
+      if (addedVisitors === 0) throw new Error('Нет подходящих посетителей для очереди');
+    }
+
+    return queue;
+  }
+
   getState(id: string): NPCState {
     const existing = this.states.get(id);
     if (existing) return existing;

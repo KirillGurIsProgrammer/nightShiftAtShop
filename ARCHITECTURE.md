@@ -10,9 +10,22 @@
 - Persistence — IndexedDB и миграция сохранений.
 - Platform — адаптеры браузера и Electron.
 
+## Точка входа и runtime
+
+- `src/main.ts` — минимальная точка входа; монтирование и создание приложения
+  находятся в `src/bootstrap.ts`.
+- `src/bootstrap/MenuController.ts` отвечает за меню, настройки и выбор старта.
+- `src/bootstrap/GameSession.ts` запускает игровую сессию, сцену, фокус и игровой цикл.
+- `src/core/Game.ts` — публичный фасад игры и место сборки игровых зависимостей.
+- `src/core/runtime/GameContext.ts` хранит общее состояние и контракты runtime-модулей.
+- `GameVisitWorkflow`, `GameCommerceWorkflow`, `GameDialogueWorkflow`,
+  `GameComputerWorkflow` и `GameNightWorkflow` разделяют логику по игровым областям.
+
 ## Текущий foundation
 
-Браузерная точка входа `src/main.ts` создаёт приложение PixiJS, состояние смены, HUD и сцену заправки. Сцена не содержит игровых правил проверки или экономики. Взаимодействия передаются через `EventBus`.
+Bootstrap создаёт приложение PixiJS, состояние смены, HUD и сцену заправки.
+Сцена не содержит игровых правил проверки или экономики. Взаимодействия
+передаются через `EventBus`.
 
 PixiJS отвечает только за рендеринг. Игровая логика будет находиться в системах и получать данные через явные методы. Electron имеет отдельный Main Process и Preload, а renderer не получает Node.js API.
 

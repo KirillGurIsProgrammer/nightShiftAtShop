@@ -63,21 +63,31 @@ function setFullscreen(event: Event): void {
       <footer class="menu-footer"><span>СТАНЦИЯ 04</span><span>СИСТЕМНОЕ ВРЕМЯ {{ ui.hud.time }}</span></footer>
     </section>
 
-    <div id="game-root" :class="{ 'menu-only': ui.screen === 'menu' }">
+    <div id="game-root" :class="{ 'menu-only': ui.screen === 'menu', 'horror-glitch': ui.horrorHudCorruption.active }">
       <div id="canvas-host"></div>
       <div class="focus-backdrop"></div>
 
       <div id="hud" aria-live="polite">
         <section class="hud-panel">
           <span>НОЧЬ {{ ui.hud.night }}</span>
-          <time>{{ ui.hud.time }}</time>
+          <time>{{ ui.horrorHudCorruption.time || ui.hud.time }}</time>
           <span>{{ ui.hud.money.toLocaleString('ru-RU') }} ₽</span>
+          <span>{{ ui.hud.score.toLocaleString('ru-RU') }} очков</span>
+          <span>ПАТРОНЫ {{ ui.hud.ammo }}/2</span>
         </section>
-        <section class="activity-panel">{{ ui.hud.activity }}</section>
+        <section class="activity-panel">{{ ui.horrorHudCorruption.activity || ui.hud.activity }}</section>
       </div>
 
       <div class="tooltip" :class="{ visible: ui.tooltipVisible }">{{ ui.tooltip }}</div>
       <button class="save-button" @click="ui.onAction('save')">{{ ui.saveLabel }}</button>
+
+      <section v-if="ui.paused" class="pause-overlay" aria-label="Игра на паузе">
+        <div class="pause-panel">
+          <h1>ПАУЗА</h1>
+          <p>Смена остановлена</p>
+          <button @click="ui.onTogglePause">Продолжить</button>
+        </div>
+      </section>
 
       <section
         class="computer-shell"
@@ -176,8 +186,15 @@ function setFullscreen(event: Event): void {
           <strong>ОБЪЯВЛЕНИЯ ДЛЯ НОЧНОГО ОПЕРАТОРА</strong>
           <button @click="ui.onAction('return-to-visitor')">Вернуться к посетителю</button>
         </header>
-        <article v-for="notice in ui.notices" :key="notice.title">
-          <b>{{ notice.title }}</b><p>{{ notice.text }}</p>
+        <article
+          v-for="(notice, index) in ui.notices"
+          :key="notice.title"
+          :class="{ corrupted: ui.horrorNoticeboardCorrupted && index === 0 }"
+        >
+          <b>{{ ui.horrorNoticeboardCorrupted && index === 0 ? 'НЕ ОТКРЫВАЙ ОКНО' : notice.title }}</b>
+          <p>{{ ui.horrorNoticeboardCorrupted && index === 0
+            ? 'Если снаружи произнесут ваше имя — не отвечайте. Не смотрите в стекло. Отметьте время.'
+            : notice.text }}</p>
         </article>
       </section>
 
