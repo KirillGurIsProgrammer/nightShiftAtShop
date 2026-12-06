@@ -9,7 +9,6 @@ import { GasStationScene } from '../scenes/GasStationScene';
 import { detectBrowserCapabilities } from '../platform/BrowserAdapter';
 import { FocusController } from '../core/FocusController';
 import { GameUIState } from '../ui/MenuState';
-import { HorrorAudio } from '../audio/HorrorAudio';
 import type { HorrorEventPayload } from '../systems/events/HorrorDirector';
 import type { AccountClient } from '../api/AccountClient';
 
@@ -58,7 +57,6 @@ export class GameSession {
 
       const scene = new GasStationScene(this.app, this.events);
       const game = new Game(this.state, this.events, this.ui, this.account);
-      const horrorAudio = new HorrorAudio();
       if (continueSave) await game.load();
 
       this.ui.screen = 'game';
@@ -90,10 +88,8 @@ export class GameSession {
           this.ui.horrorNoticeboardCorrupted = true;
         } else if (payload.phase === 'triggered' && payload.source === 'computer') {
           scene.startFocusTrapScare();
-          horrorAudio.playStinger(this.ui.settings.sfxVolume / 100);
         } else if (payload.phase === 'triggered' && payload.source === 'bulletin-board') {
           this.ui.horrorNoticeboardCorrupted = false;
-          horrorAudio.playWindowThud(this.ui.settings.sfxVolume / 100);
         } else if (payload.phase === 'expired' && payload.source === 'bulletin-board') {
           this.ui.horrorNoticeboardCorrupted = false;
         }
@@ -117,11 +113,6 @@ export class GameSession {
       });
 
       this.events.on<{ mode: 'computer' | 'noticeboard' | 'bulletin-board' | 'visitor' | 'outside' }>('attention.mode', ({ mode }) => {
-        if (mode === 'computer' || mode === 'noticeboard' || mode === 'bulletin-board') {
-          void horrorAudio.unlock().catch((error: unknown) => {
-            console.warn('Не удалось включить звук хоррора.', error);
-          });
-        }
         if (mode === 'noticeboard' || mode === 'bulletin-board') void focusController.focus('bulletin-board');
         else if (mode === 'computer') void focusController.focus('computer');
         else void focusController.focus('world');
