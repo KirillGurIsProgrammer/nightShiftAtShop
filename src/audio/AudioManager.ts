@@ -370,3 +370,8 @@ export class AudioManager {
     return Math.max(0, Math.min(1, percent / 100));
   }
 }
+
+if (Howler.ctx && Howler.ctx.state === 'suspended') {
+  Howler.ctx.resume();
+}
+

@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -56,9 +59,9 @@
     "directories": {
       "output": "release"
     },
-    "linux": {
+    "win": {
       "target": [
-        "AppImage"
+        "nsis"
       ]
     }
   }
