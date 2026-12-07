@@ -1,4 +1,5 @@
 export type BehaviorProfile = 'Normal' | 'Friendly' | 'Nervous' | 'Aggressive' | 'Suspicious' | 'Unusual';
+export type VisitorType = 'ordinary' | 'killer' | 'strange';
 
 export interface NPCRecord {
   id: string;
@@ -16,6 +17,15 @@ export interface NPCRecord {
   history: string;
   storyFeatures: string[];
   behaviorProfile: BehaviorProfile;
+  visitorType: VisitorType;
+  openingLine?: string;
+  answers?: {
+    name?: string;
+    origin?: string;
+    destination?: string;
+    owner?: string;
+    vehicle?: string;
+  };
 }
 
 export interface NPCState {

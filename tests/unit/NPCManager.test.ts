@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { NPCManager } from '../../src/systems/npc/NPCManager';
 
 describe('NPCManager', () => {
-  it('creates a randomized queue containing every JSON character before repeating', () => {
+  it('limits a randomized shift queue to two maniac appearances', () => {
     const manager = new NPCManager();
     const records = manager.getRecords();
     const queue = manager.createRandomizedQueue(records.length, () => 0);
+    const killerIds = records.filter((record) => record.visitorType === 'killer').map((record) => record.id);
+    const strangeIds = records.filter((record) => record.visitorType === 'strange').map((record) => record.id);
 
     expect(queue).toHaveLength(records.length);
-    expect(new Set(queue)).toEqual(new Set(records.map((record) => record.id)));
-    expect(queue).not.toEqual(records.map((record) => record.id));
+    expect(killerIds).toHaveLength(3);
+    expect(strangeIds).toHaveLength(5);
+    expect(queue.filter((id) => killerIds.includes(id))).toHaveLength(2);
+    expect(queue.every((id) => records.some((record) => record.id === id))).toBe(true);
   });
 
   it('avoids repeating a visitor when the shuffled queue starts a new cycle', () => {

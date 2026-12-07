@@ -13,6 +13,8 @@ describe('Night and Rule managers', () => {
 
   it('ends a night after crossing midnight at 06:00', () => {
     const night = new NightManager();
+    expect(night.getNight().startMinutes).toBe(22 * 60);
+    expect(night.getNight().endMinutes).toBe(6 * 60);
 
     expect(night.shouldEndByTime(22 * 60)).toBe(false);
     expect(night.shouldEndByTime(29 * 60 + 59)).toBe(false);

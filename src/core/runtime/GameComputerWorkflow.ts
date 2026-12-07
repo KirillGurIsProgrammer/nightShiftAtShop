@@ -38,6 +38,9 @@ export abstract class GameComputerWorkflow extends GameDialogueWorkflow {
       case 'refuse':
         this.resolveVisit('refuse');
         break;
+      case 'shoot':
+        this.shootVisitor();
+        break;
       case 'back':
         this.renderComputer();
         break;
@@ -135,7 +138,15 @@ export abstract class GameComputerWorkflow extends GameDialogueWorkflow {
     this.state.setActivity('Проверка базы данных');
     this.setTitle('База данных — посетители', {
       page: 'database',
-      cards: [{ title: record.name, details: [`${record.age} лет · ${record.residence}`, `Профессия: ${record.profession}`, `Автомобиль: ${record.vehicle.make} ${record.vehicle.model}, ${record.vehicle.color}`, `Номер: ${record.vehicle.plate}`] }],
+      cards: [{ 
+          title: record.name, details: [
+            `${record.age} лет · ${record.residence}`, 
+            `Профессия: ${record.profession}`, 
+            `Автомобиль: ${record.vehicle.make} ${record.vehicle.model}, 
+            ${record.vehicle.color}`, 
+            `Номер: ${record.vehicle.plate}`
+          ]
+      }],
       actions: [{ label: 'Проверить документы', action: 'documents' }],
     });
   }
@@ -143,7 +154,15 @@ export abstract class GameComputerWorkflow extends GameDialogueWorkflow {
   protected renderMessenger(): void {
     this.setTitle('СООБЩЕНИЯ / НАЧАЛЬСТВО', {
       page: 'messenger',
-      cards: [{ title: '02:14 · Начальство', details: ['Сверяйте номер автомобиля с документами. При несоответствии не обслуживайте.'] }, { title: '02:21 · Диспетчер', details: ['Не передавайте сведения о посетителях по личным каналам.'] }],
+      cards: [
+        { 
+          title: '02:14 · Начальство', 
+          details: ['Сверяйте номер автомобиля с документами. При несоответствии не обслуживайте.'] 
+        }, { 
+          title: '02:21 · Диспетчер', 
+          details: ['Не передавайте сведения о посетителях по личным каналам.'] 
+        }
+      ],
       actions: [{ label: 'Подтвердить инструкции', action: 'confirm' }],
     });
   }
