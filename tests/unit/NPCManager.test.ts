@@ -5,6 +5,25 @@ describe('NPCManager', () => {
   it('limits a randomized shift queue to two maniac appearances', () => {
     const manager = new NPCManager();
     const records = manager.getRecords();
+<<<<<<< HEAD
+    const queue = manager.createRandomizedQueue(records.length, () => 0);
+    const killerIds = records.filter((record) => record.visitorType === 'killer').map((record) => record.id);
+    const strangeIds = records.filter((record) => record.visitorType === 'strange').map((record) => record.id);
+=======
+    const killerCount = records.filter((record) => record.visitorType === 'killer').length;
+    const queue = manager.createRandomizedQueue(records.length, () => 0, killerCount);
+>>>>>>> develop
+
+    expect(queue).toHaveLength(records.length);
+    expect(killerIds).toHaveLength(3);
+    expect(strangeIds).toHaveLength(5);
+    expect(queue.filter((id) => killerIds.includes(id))).toHaveLength(2);
+    expect(queue.every((id) => records.some((record) => record.id === id))).toBe(true);
+  });
+
+  it('limits a randomized shift queue to two maniac appearances', () => {
+    const manager = new NPCManager();
+    const records = manager.getRecords();
     const queue = manager.createRandomizedQueue(records.length, () => 0);
     const killerIds = records.filter((record) => record.visitorType === 'killer').map((record) => record.id);
     const strangeIds = records.filter((record) => record.visitorType === 'strange').map((record) => record.id);

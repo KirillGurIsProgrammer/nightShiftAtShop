@@ -29,7 +29,7 @@ function setFullscreen(event: Event): void {
         <div class="menu-station"><span class="station-sign">24&nbsp;&nbsp; НОЧНАЯ ЗАПРАВКА</span><i></i><b></b></div>
       </div>
 
-      <div class="menu-content">
+      <div class="menu-content" :class="{ 'wide-menu': ui.mainMenu.panel === 'leaderboard' }">
         <header class="menu-brand">
           <p>СЕСТРИНСКИЙ ТРАКТ · СТАНЦИЯ 04</p>
           <h1>NIGHT SHIFT</h1>
@@ -39,6 +39,13 @@ function setFullscreen(event: Event): void {
         <nav v-if="ui.mainMenu.panel === 'main'" class="menu-navigation" aria-label="Меню игры">
           <button class="menu-primary" @click="ui.onAction('start-infinite')"><span>БЕСКОНЕЧНЫЙ РЕЖИМ</span><small>НАЧАТЬ СМЕНУ</small></button>
           <button v-if="ui.mainMenu.hasSave" @click="ui.onAction('continue-save')">ПРОДОЛЖИТЬ · НОЧЬ {{ ui.mainMenu.saveNight }}</button>
+          <p v-if="ui.account.username" class="account-status">ВЫ ВОШЛИ КАК {{ ui.account.username }}</p>
+          <button v-if="ui.account.username" @click="ui.onAction('logout')">ВЫЙТИ ИЗ АККАУНТА</button>
+          <template v-else>
+            <button @click="ui.onAction('open-auth', 'login')">ВОЙТИ В АККАУНТ</button>
+            <button @click="ui.onAction('open-auth', 'register')">СОЗДАТЬ АККАУНТ</button>
+          </template>
+          <button @click="ui.onAction('open-leaderboard')">ТАБЛИЦА РЕЙТИНГА</button>
           <button @click="ui.onAction('open-settings')">НАСТРОЙКИ</button>
           <button class="menu-exit" @click="ui.onAction('exit-game')">ВЫХОД</button>
         </nav>
@@ -51,7 +58,62 @@ function setFullscreen(event: Event): void {
           <button class="menu-back" @click="ui.onAction('menu-back')">НАЗАД</button>
         </section>
 
-        <section v-else class="menu-panel settings-panel">
+        <section v-else-if="ui.mainMenu.panel === 'auth'" class="menu-panel account-panel">
+          <h2>{{ ui.auth.mode === 'register' ? 'РЕГИСТРАЦИЯ' : 'ВХОД В ИГРУ' }}</h2>
+          <p>Создайте аккаунт или войдите, чтобы играть и сохранять результат в общем рейтинге.</p>
+          <form @submit.prevent="ui.onAction('auth-submit')">
+            <label>
+              Имя пользователя
+              <input v-model.trim="ui.auth.username" class="account-input" autocomplete="username" minlength="3" maxlength="20" required>
+            </label>
+            <label>
+              Пароль
+              <input v-model="ui.auth.password" class="account-input" type="password" :autocomplete="ui.auth.mode === 'register' ? 'new-password' : 'current-password'" minlength="8" maxlength="72" required>
+            </label>
+            <label v-if="ui.auth.mode === 'register'">
+              Повторите пароль
+              <input v-model="ui.auth.confirmPassword" class="account-input" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+            </label>
+            <p v-if="ui.auth.error" class="account-error" role="alert">{{ ui.auth.error }}</p>
+            <button class="menu-primary" type="submit" :disabled="ui.auth.busy">
+              {{ ui.auth.busy ? 'ПОДОЖДИТЕ…' : ui.auth.mode === 'register' ? 'ЗАРЕГИСТРИРОВАТЬСЯ' : 'ВОЙТИ' }}
+            </button>
+          </form>
+          <button type="button" @click="ui.onAction('toggle-auth-mode')">
+            {{ ui.auth.mode === 'register' ? 'УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ' : 'НЕТ АККАУНТА? РЕГИСТРАЦИЯ' }}
+          </button>
+          <button class="menu-back" @click="ui.onAction('menu-back')">НАЗАД</button>
+        </section>
+
+        <section v-else-if="ui.mainMenu.panel === 'leaderboard'" class="menu-panel leaderboard-panel">
+          <h2>ТАБЛИЦА РЕЙТИНГА</h2>
+          <p>Сначала число ночей, затем выручка и правильные решения.</p>
+          <p v-if="ui.leaderboard.loading">ЗАГРУЗКА РЕЙТИНГА…</p>
+          <p v-else-if="ui.leaderboard.error" class="account-error" role="alert">{{ ui.leaderboard.error }}</p>
+          <p v-else-if="ui.leaderboard.total === 0">Пока нет результатов. Пройдите первую ночь, чтобы попасть в рейтинг.</p>
+          <div v-else class="leaderboard-table-wrap">
+            <table class="leaderboard-table">
+              <thead><tr><th>МЕСТО</th><th>ИГРОК</th><th>НОЧИ</th><th>ВЫРУЧКА</th><th>ВЕРНЫЕ РЕШЕНИЯ</th></tr></thead>
+              <tbody>
+                <tr v-for="entry in ui.leaderboard.entries" :key="entry.username">
+                  <td>{{ entry.rank }}</td>
+                  <td>{{ entry.username }}</td>
+                  <td>{{ entry.nightsSurvived }}</td>
+                  <td>{{ entry.revenue.toLocaleString('ru-RU') }} ₽</td>
+                  <td>{{ entry.correctDecisions }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="leaderboard-pages">
+            <button :disabled="ui.leaderboard.loading || ui.leaderboard.page <= 1" @click="ui.onAction('leaderboard-page', ui.leaderboard.page - 1)">← НАЗАД</button>
+            <span>{{ ui.leaderboard.page }} / {{ Math.max(1, ui.leaderboard.pageCount) }}</span>
+            <button :disabled="ui.leaderboard.loading || ui.leaderboard.page >= ui.leaderboard.pageCount" @click="ui.onAction('leaderboard-page', ui.leaderboard.page + 1)">ДАЛЕЕ →</button>
+          </div>
+          <button class="menu-back" @click="ui.onAction('menu-back')">НАЗАД В МЕНЮ</button>
+        </section>
+
+        <section v-else-if="ui.mainMenu.panel === 'settings'" class="menu-panel settings-panel">
           <h2>НАСТРОЙКИ</h2>
           <label>Музыка <output>{{ ui.settings.musicVolume }}%</output><input type="range" min="0" max="100" :value="ui.settings.musicVolume" @input="setSetting('musicVolume', $event)"></label>
           <label>Эффекты <output>{{ ui.settings.sfxVolume }}%</output><input type="range" min="0" max="100" :value="ui.settings.sfxVolume" @input="setSetting('sfxVolume', $event)"></label>

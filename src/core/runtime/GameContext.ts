@@ -20,6 +20,8 @@ import { RuleManager } from '../../systems/night/RuleManager';
 import { DocumentGenerator, type ImpostorProfile } from '../../systems/inspection/DocumentGenerator';
 import { ImpostorGenerator } from '../../systems/inspection/ImpostorGenerator';
 import type { DocumentSet } from '../../entities/Document';
+
+import type { AccountClient } from '../../api/AccountClient';
 import { BULLETS_PER_NIGHT } from '../../systems/score/WeaponRules';
 
 export abstract class GameContext {
@@ -87,7 +89,28 @@ export abstract class GameContext {
 
   protected readonly impostorIds = new Set<string>();
 
-  protected nightStats = { visitors: 0, served: 0, refused: 0, correct: 0, wrong: 0, caught: 0, missed: 0, innocentRefused: 0, revenue: 0, expenses: 0, score: 0, shots: 0, killersCaught: 0, killersMissed: 0, innocentShots: 0, killersAppeared: 0 };
+  protected nightStats = {
+    visitors: 0,
+    served: 0,
+    refused: 0,
+    correct: 0,
+    wrong: 0,
+    caught: 0,
+    missed: 0,
+    innocentRefused: 0,
+    revenue: 0,
+    expenses: 0,
+    score: 0,
+    shots: 0,
+    killersCaught: 0,
+    killersMissed: 0,
+    innocentShots: 0,
+    killersAppeared: 0,
+  };
+
+  protected totalCorrectDecisions = 0;
+
+  protected nightsSurvived = 0;
 
   protected nextNightStarted = false;
 
@@ -101,7 +124,12 @@ export abstract class GameContext {
 
   protected cashSaleMessage: string | null = null;
 
-  protected constructor(protected readonly state: GameState, protected readonly events: EventBus, protected readonly ui: GameUIState) {
+  protected constructor(
+    protected readonly state: GameState,
+    protected readonly events: EventBus,
+    protected readonly ui: GameUIState,
+    protected readonly account: AccountClient | null = null,
+  ) {
     const pumps: FuelPumpState[] = Array.from({ length: 5 }, (_, index) => ({
       id: index + 1,
       fuelType: index >= 3 ? 'diesel' : 'petrol',
@@ -114,6 +142,7 @@ export abstract class GameContext {
     this.shop = new ShopManager(itemData as ShopItem[]);
     this.horrorDirector = new HorrorDirector(events);
     this.ui.hud.score = this.totalScore;
+    this.ui.hud.ammo = this.bulletsRemaining;
   }
 
   protected addScore(points: number): void {

@@ -12,6 +12,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      devTools: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
   });

@@ -3,6 +3,10 @@ import { EventBus } from '../../src/core/EventBus';
 import { Game } from '../../src/core/Game';
 import { GameState } from '../../src/core/GameState';
 import { FIX_NIGHT_COST, START_VALUE } from '../../src/systems/score/ScoreRules';
+<<<<<<< HEAD
+=======
+import { NPCManager } from '../../src/systems/npc/NPCManager';
+>>>>>>> develop
 import { createGameUIState } from '../../src/ui/MenuState';
 
 function completeCashStepsWithoutDialogue(ui: ReturnType<typeof createGameUIState>): void {
@@ -43,7 +47,7 @@ describe('Game visitor workflow', () => {
 
     expect(ui.menu?.page).toBe('documents');
     expect(ui.menu?.cards?.map((card) => card.title)).toEqual(['ДАННЫЕ БАЗЫ', 'ОТВЕТЫ ПОСЕТИТЕЛЯ']);
-    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.includes('До Сосновки'))).toBe(true);
+    expect(ui.menu?.cards?.[1]?.details.some((detail) => detail.startsWith('Посетитель: '))).toBe(true);
     expect(ui.menu?.documents?.length).toBeGreaterThan(0);
   });
 
@@ -87,17 +91,56 @@ describe('Game visitor workflow', () => {
   });
 
   it('finishes the active visit before showing the night report and counts actual visitors', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const ui = createGameUIState();
+      const state = new GameState();
+      const game = new Game(state, new EventBus(), ui);
+      game.startVisitTimer();
+      game.update(3.9);
+      completeCashStepsWithoutDialogue(ui);
+
+      state.advanceTime(1400);
+      game.update(0);
+      expect(ui.menu?.page).toBe('cash');
+
+      const scoreBeforeCompletion = ui.hud.score;
+      ui.onAction('complete');
+      expect(ui.menu?.page).toBe('night-report');
+      expect(ui.menu?.rows?.find((row) => row.label === 'Клиентов принято')?.value).toBe(1);
+      expect(ui.menu?.rows?.find((row) => row.label === 'Обслужено')?.value).toBe(1);
+      expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
+      expect(ui.hud.score).toBeGreaterThan(0);
+      expect(ui.hud.score - scoreBeforeCompletion).toBe(START_VALUE - 3 * 2 + FIX_NIGHT_COST);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('waits until 06:00 to award the night bonus after all visitors leave', () => {
     const ui = createGameUIState();
     const state = new GameState();
     const game = new Game(state, new EventBus(), ui);
+<<<<<<< HEAD
     game.startVisitTimer();
     game.update(3.9);
     completeCashStepsWithoutDialogue(ui);
+=======
+
+    for (let visitor = 0; visitor < 3; visitor += 1) {
+      ui.onAction('open-panel', 'database');
+      ui.onAction('documents');
+      ui.onAction('refuse');
+    }
+
+    expect(ui.menu).toBeNull();
+    expect(state.shift.shiftMinutes).toBe(22 * 60);
+>>>>>>> develop
 
     state.advanceTime(1400);
     game.update(0);
-    expect(ui.menu?.page).toBe('cash');
 
+<<<<<<< HEAD
     const scoreBeforeCompletion = ui.hud.score;
     ui.onAction('complete');
     expect(ui.menu?.page).toBe('night-report');
@@ -126,6 +169,9 @@ describe('Game visitor workflow', () => {
     game.update(0);
 
     expect(ui.menu?.page).toBe('night-report');
+=======
+    expect(ui.menu?.page).toBe('night-report');
+>>>>>>> develop
     expect(ui.menu?.rows?.find((row) => row.label === 'Очки за ночь')?.value).toBe(ui.hud.score);
   });
 
@@ -184,7 +230,10 @@ describe('Game visitor workflow', () => {
     expect(ui.dialogue.open).toBe(false);
     expect(nextVisitor).toBe(true);
   });
+<<<<<<< HEAD
 
+=======
+>>>>>>> develop
   it('starts each night with two bullets and prevents shooting after they are used', () => {
     const ui = createGameUIState();
     const game = new Game(new GameState(), new EventBus(), ui);
@@ -281,9 +330,47 @@ describe('Game visitor workflow', () => {
       new Game(new GameState(), new EventBus(), ui);
 
       ui.onAction('dialogue');
+<<<<<<< HEAD
       expect(ui.dialogue.text).toContain('Не стой у окна');
       ui.onAction('ask-visitor', 'name');
       expect(ui.menu?.cards?.[0]?.details.some((detail) => detail.includes('В документах написано.'))).toBe(true);
+=======
+      const killer = new NPCManager().getRecords().find((record) => record.name === ui.dialogue.name);
+      expect(killer?.visitorType).toBe('killer');
+      if (!killer) throw new Error('The test visitor should be a killer');
+      expect(ui.dialogue.text).toContain(killer.openingLine);
+      ui.onAction('ask-visitor', 'name');
+      expect(ui.menu?.cards?.[0]?.details.some((detail) => detail.includes(killer.answers?.name ?? killer.name))).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('uses varied destination answers in both questions and dialogue', () => {
+    const ui = createGameUIState();
+    new Game(new GameState(), new EventBus(), ui);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+
+    try {
+      ui.onAction('ask-visitor', 'destination');
+      const answerLine = ui.menu?.cards?.[0]?.details.find((detail) => detail.startsWith('Ответ: '));
+      expect(answerLine).toBeDefined();
+      const firstAnswer = answerLine?.replace('Ответ: ', '');
+
+      ui.onAction('dialogue');
+      const destinationChoice = ui.dialogue.choices.find((choice) => choice.nextNodeId === 'destination');
+      expect(destinationChoice).toBeDefined();
+      if (destinationChoice) ui.onDialogueChoice(destinationChoice);
+      expect(ui.dialogue.text).toBe(firstAnswer);
+
+      random.mockReturnValue(0.1);
+      const secondUi = createGameUIState();
+      new Game(new GameState(), new EventBus(), secondUi);
+      secondUi.onAction('ask-visitor', 'destination');
+      const secondAnswerLine = secondUi.menu?.cards?.[0]?.details.find((detail) => detail.startsWith('Ответ: '));
+
+      expect(secondAnswerLine?.replace('Ответ: ', '')).not.toBe(firstAnswer);
+>>>>>>> develop
     } finally {
       random.mockRestore();
     }

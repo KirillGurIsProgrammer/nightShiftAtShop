@@ -6,6 +6,7 @@ import { BULLETS_PER_NIGHT } from '../../systems/score/WeaponRules';
 export abstract class GameNightWorkflow extends GameComputerWorkflow {
 
   protected renderNightReport(): void {
+    this.nightsSurvived = Math.max(this.nightsSurvived, this.nightManager.getNightNumber());
     const report = {
       night: this.nightManager.getNightNumber(),
       visitors: this.nightStats.visitors,
@@ -40,6 +41,7 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       ],
       actions: [{ label: 'Начать следующую ночь', action: 'next-night' }],
     });
+    void this.submitLeaderboardScore();
   }
 
   protected finishNightIfReady(): void {
@@ -64,11 +66,14 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
 
   async save(): Promise<void> {
     await this.saves.createSave({
-      version: 2,
+      version: 4,
       seed: this.seed,
       night: this.state.shift.night,
       shiftMinutes: this.state.shift.shiftMinutes,
       money: this.economy.record.balance,
+      //totalRevenue: this.economy.record.revenue,
+      //nightsSurvived: this.nightsSurvived,
+      //totalCorrectDecisions: this.totalCorrectDecisions,
       totalScore: this.totalScore,
       npcStates: this.npc.exportStates(),
       activeVisit: this.visit,
@@ -101,6 +106,15 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       : BULLETS_PER_NIGHT;
     this.ui.hud.ammo = this.bulletsRemaining;
     this.economy.record.balance = save.money;
+    //this.economy.record.revenue = save.totalRevenue ?? 0;
+    //this.nightsSurvived = save.nightsSurvived ?? Math.max(0, save.night - 1);
+    //this.totalCorrectDecisions = save.totalCorrectDecisions ?? Number(save.nightStats?.correct ?? 0);
+    this.totalScore = Number(save.totalScore ?? 0);
+    this.ui.hud.score = this.totalScore;
+    this.bulletsRemaining = Number.isFinite(save.ammoRemaining)
+      ? Math.max(0, Math.min(BULLETS_PER_NIGHT, Number(save.ammoRemaining)))
+      : BULLETS_PER_NIGHT;
+    this.ui.hud.ammo = this.bulletsRemaining;
     this.syncBalance();
     this.npc.restoreStates(save.npcStates as never[]);
 
@@ -157,5 +171,26 @@ export abstract class GameNightWorkflow extends GameComputerWorkflow {
       this.renderComputer();
     }
     return true;
+  }
+
+  private async submitLeaderboardScore(): Promise<void> {
+    if (!this.account) return;
+    try {
+      const saved = await this.account.submitScore({
+        nightsSurvived: this.nightsSurvived,
+        revenue: Math.max(0, Math.round(this.economy.record.revenue)),
+        correctDecisions: this.totalCorrectDecisions,
+      });
+      if (this.ui.menu?.page === 'night-report') {
+        this.ui.menu.message = saved
+          ? 'Новый результат сохранён в таблице рейтинга.'
+          : 'Рейтинг не изменился: сохранён ваш лучший результат.';
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Неизвестная ошибка.';
+      if (this.ui.menu?.page === 'night-report') {
+        this.ui.menu.message = `Не удалось обновить рейтинг: ${reason}`;
+      }
+    }
   }
 }

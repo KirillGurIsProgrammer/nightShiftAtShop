@@ -57,12 +57,16 @@ export abstract class GameVisitWorkflow extends GameContext {
 
     const isKiller = record.visitorType === 'killer';
     const points = calculateShotPoints(isKiller);
+    this.events.emit('weapon.shot', { isKiller });
+
     this.addScore(points);
     this.nightStats.score += points;
     this.nightStats.shots += 1;
 
     if (isKiller) {
       this.nightStats.correct += 1;
+
+      this.totalCorrectDecisions += 1;
       this.nightStats.killersCaught += 1;
       this.journal.push(`Опасный посетитель ${record.name} остановлен.`);
       this.events.emit('ui.tooltip', { text: `Опасный посетитель ${record.name} остановлен. +${points} очков`, visible: true });
@@ -73,6 +77,8 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.npc.adjustRelationship(record.id, -10);
       this.journal.push(`Посетитель ${record.name} оказался не маньяком.`);
       this.events.emit('ui.tooltip', { text: `Ошибка: ${record.name} не был маньяком. ${points} очков`, visible: true });
+
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
     }
 
     this.nextVisitor(false);
@@ -185,10 +191,14 @@ export abstract class GameVisitWorkflow extends GameContext {
       this.visitManager.completeInspection(this.visit);
       this.visitManager.makeDecision(this.visit, true);
       this.visitManager.completePayment(this.visit);
+
+      this.events.emit('visit.impostorMissed', {});
       this.addScore(KILLER_APPROVAL_PENALTY_POINTS);
       this.nightStats.score += KILLER_APPROVAL_PENALTY_POINTS;
       this.nightStats.wrong += 1;
       this.nightStats.killersMissed += 1;
+
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
       this.economy.adjustReputation(-10);
       this.journal.push(`${record.name} был допущен и устроил нападение на станции, после чего скрылся.`);
       this.events.emit('ui.tooltip', { text: `${record.name} воспользовался разрешением и устроил нападение на станции.`, visible: true });
@@ -208,11 +218,13 @@ export abstract class GameVisitWorkflow extends GameContext {
 
     if (result.correct) {
       this.nightStats.correct += 1;
+      this.totalCorrectDecisions += 1;
       if (decision === 'refuse' && this.impostorProfile) this.nightStats.caught += 1;
       this.economy.adjustReputation(2);
       this.npc.adjustRelationship(record.id, 3);
     } else {
       this.nightStats.wrong += 1;
+      this.events.emit('wrong-decision', { count: this.nightStats.wrong });
       if (decision === 'approve' && this.impostorProfile) this.nightStats.missed += 1;
       if (decision === 'refuse' && !this.impostorProfile) this.nightStats.innocentRefused += 1;
       this.nightStats.expenses += 150;

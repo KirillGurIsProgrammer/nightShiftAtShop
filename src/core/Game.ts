@@ -3,10 +3,11 @@ import type { EventBus } from './EventBus';
 import type { GameState } from './GameState';
 import type { GameUIState } from '../ui/MenuState';
 import type { HorrorFocusTarget } from '../systems/events/HorrorDirector';
+import type { AccountClient } from '../api/AccountClient';
 
 export class Game extends GameNightWorkflow {
-  constructor(state: GameState, events: EventBus, ui: GameUIState) {
-    super(state, events, ui);
+  constructor(state: GameState, events: EventBus, ui: GameUIState, account?: AccountClient) {
+    super(state, events, ui, account);
     this.ui.onAction = (action, payload) => this.handleAction(action, payload);
     this.ui.onDialogueChoice = (choice) => this.chooseDialogue(choice);
     this.initializeNight(state.shift.night);

@@ -9,8 +9,8 @@ import { GasStationScene } from '../scenes/GasStationScene';
 import { detectBrowserCapabilities } from '../platform/BrowserAdapter';
 import { FocusController } from '../core/FocusController';
 import { GameUIState } from '../ui/MenuState';
-import { HorrorAudio } from '../audio/HorrorAudio';
 import type { HorrorEventPayload } from '../systems/events/HorrorDirector';
+import type { AccountClient } from '../api/AccountClient';
 
 export class GameSession {
   private launched = false;
@@ -20,6 +20,7 @@ export class GameSession {
     private readonly events: EventBus,
     private readonly state: GameState,
     private readonly ui: GameUIState,
+    private readonly account: AccountClient,
   ) {}
 
   async launch(continueSave: boolean): Promise<void> {
@@ -55,11 +56,11 @@ export class GameSession {
       this.app.canvas.setAttribute('aria-label', 'Ночная заправка');
 
       const scene = new GasStationScene(this.app, this.events);
-      const game = new Game(this.state, this.events, this.ui);
-      const horrorAudio = new HorrorAudio();
+      const game = new Game(this.state, this.events, this.ui, this.account);
       if (continueSave) await game.load();
 
       this.ui.screen = 'game';
+      this.ui.paused = false;
       this.ui.mainMenu.open = false;
       await nextTick();
 
@@ -87,10 +88,8 @@ export class GameSession {
           this.ui.horrorNoticeboardCorrupted = true;
         } else if (payload.phase === 'triggered' && payload.source === 'computer') {
           scene.startFocusTrapScare();
-          horrorAudio.playStinger(this.ui.settings.sfxVolume / 100);
         } else if (payload.phase === 'triggered' && payload.source === 'bulletin-board') {
           this.ui.horrorNoticeboardCorrupted = false;
-          horrorAudio.playWindowThud(this.ui.settings.sfxVolume / 100);
         } else if (payload.phase === 'expired' && payload.source === 'bulletin-board') {
           this.ui.horrorNoticeboardCorrupted = false;
         }
@@ -114,11 +113,6 @@ export class GameSession {
       });
 
       this.events.on<{ mode: 'computer' | 'noticeboard' | 'bulletin-board' | 'visitor' | 'outside' }>('attention.mode', ({ mode }) => {
-        if (mode === 'computer' || mode === 'noticeboard' || mode === 'bulletin-board') {
-          void horrorAudio.unlock().catch((error: unknown) => {
-            console.warn('Не удалось включить звук хоррора.', error);
-          });
-        }
         if (mode === 'noticeboard' || mode === 'bulletin-board') void focusController.focus('bulletin-board');
         else if (mode === 'computer') void focusController.focus('computer');
         else void focusController.focus('world');
@@ -183,6 +177,15 @@ export class GameSession {
       window.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || event.repeat || this.ui.screen !== 'game') return;
         event.preventDefault();
+        if (this.ui.paused) {
+          this.ui.onTogglePause();
+          return;
+        }
+        if (this.ui.computerOpen || focusController.state.target !== 'world') {
+          game.closeComputer();
+          void focusController.returnToWorld();
+          return;
+        }
         this.ui.onTogglePause();
       });
 

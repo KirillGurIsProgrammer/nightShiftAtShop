@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  username        String   @unique @db.VarChar(20)
+  passwordHash    String   @db.VarChar(255)
+  nightsSurvived  Int      @default(0)
+  revenue         Int      @default(0)
+  correctDecisions Int     @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([nightsSurvived(sort: Desc), revenue(sort: Desc), correctDecisions(sort: Desc)])
+}
