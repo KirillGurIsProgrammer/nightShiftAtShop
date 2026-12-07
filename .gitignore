@@ -4,3 +4,4 @@ server/coverage
 server/*.tsbuildinfo
 .env
 server/.env
+release
